@@ -387,7 +387,7 @@ export default function TaskDetailDrawer({
                             type="button"
                             disabled={saving}
                             onClick={deleteTask}
-                            className="rounded-xl px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 disabled:opacity-40"
+                            className="rounded-xl px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 disabled:opacity-40 dark:text-[#f87171] dark:hover:bg-[#f87171]/10"
                         >
                             {t('task.delete_task')}
                         </button>
@@ -395,7 +395,7 @@ export default function TaskDetailDrawer({
                             type="button"
                             onClick={() => void saveTask()}
                             disabled={saving || !title.trim()}
-                            className="rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
                         >
                             {saving
                                 ? t('common.saving')

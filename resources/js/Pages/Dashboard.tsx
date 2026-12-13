@@ -172,7 +172,7 @@ export default function Dashboard({
                                         href={route('workspaces.members', {
                                             workspace: currentWorkspace.id,
                                         })}
-                                        className="inline-flex items-center gap-2 rounded-xl border border-sand/60 bg-sand/20 px-3.5 py-2.5 text-sm font-semibold text-[#5a3626] transition hover:bg-sand/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand"
+                                        className="inline-flex items-center gap-2 rounded-xl border border-sand/60 bg-sand/20 px-3.5 py-2.5 text-sm font-semibold text-[#5a3626] transition hover:bg-sand/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand dark:border-sand/50 dark:text-[#f4e9e2]"
                                     >
                                         <Users size={16} aria-hidden="true" />
                                         <span>
@@ -187,7 +187,7 @@ export default function Dashboard({
                                         <button
                                             type="button"
                                             onClick={deleteWorkspace}
-                                            className="inline-flex items-center gap-2 rounded-xl border border-[#c96a50]/30 px-3.5 py-2.5 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96a50]/30"
+                                            className="inline-flex items-center gap-2 rounded-xl border border-[#c96a50]/30 px-3.5 py-2.5 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96a50]/30 dark:border-[#f87171]/50 dark:text-[#f87171] dark:hover:bg-[#f87171]/10"
                                         >
                                             <Trash2 size={16} aria-hidden="true" />
                                             {t('dashboard.delete_workspace')}
@@ -387,7 +387,7 @@ export default function Dashboard({
                                 <button
                                     type="submit"
                                     disabled={projectForm.processing}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Plus size={16} aria-hidden="true" />
                                     {projectForm.processing

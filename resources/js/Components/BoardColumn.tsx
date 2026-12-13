@@ -186,7 +186,7 @@ export default function BoardColumn({
                     <button
                         type="submit"
                         disabled={creating || title.trim().length === 0}
-                        className="flex size-10 items-center justify-center rounded-xl text-ink-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
+                        className="flex size-10 items-center justify-center rounded-xl text-ink-muted transition hover:bg-surface hover:text-ink disabled:opacity-55"
                         aria-label={t('board.create_task')}
                     >
                         <Plus size={16} aria-hidden="true" />

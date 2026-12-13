@@ -9,7 +9,7 @@ export default function PrimaryButton({
     return (
         <button
             {...props}
-            className={`inline-flex items-center justify-center rounded-xl border border-transparent bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition duration-150 ease-in-out hover:bg-sage-hover focus:outline-none focus:ring-2 focus:ring-sage/50 focus:ring-offset-2 focus:ring-offset-canvas active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+            className={`inline-flex items-center justify-center rounded-xl border border-transparent bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition duration-150 ease-in-out hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-canvas active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
             disabled={disabled}
         >
             {children}

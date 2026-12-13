@@ -9,7 +9,7 @@ export default function Guest({ children }: PropsWithChildren) {
     const { t } = useTranslation();
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-4 py-12">
+        <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-canvas px-4 py-12">
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -left-36 -top-40 size-96 rounded-full bg-sage/20 blur-3xl"

@@ -94,7 +94,7 @@ export default function AuthenticatedLayout({
         .toUpperCase();
 
     return (
-        <div className="min-h-screen bg-canvas text-ink-body">
+        <div className="min-h-[100dvh] bg-canvas text-ink-body">
             <nav className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
                 <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <div className="flex min-w-0 items-center gap-4">
@@ -162,15 +162,14 @@ export default function AuthenticatedLayout({
                             </Dropdown.Content>
                         </Dropdown>
 
-                        <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
-                            <ChevronRight
-                                size={14}
-                                className="shrink-0 text-ink-muted/60"
-                                aria-hidden="true"
-                            />
-                            {page.props.project ? (
-                                <>
-                                    {currentWorkspace ? (
+                        {page.props.project && (
+                            <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
+                                <ChevronRight
+                                    size={14}
+                                    className="shrink-0 text-ink-muted/60"
+                                    aria-hidden="true"
+                                />
+                                {currentWorkspace ? (
                                         <Link
                                             href={route('workspaces.show', {
                                                 workspace:
@@ -180,34 +179,26 @@ export default function AuthenticatedLayout({
                                         >
                                             {currentWorkspace.name}
                                         </Link>
-                                    ) : (
-                                        <span className="truncate text-ink-muted">
-                                            {t('common.workspace')}
-                                        </span>
-                                    )}
-                                    <ChevronRight
-                                        size={14}
-                                        className="shrink-0 text-ink-muted/60"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="max-w-48 truncate font-semibold text-ink">
-                                        {page.props.project.name}
+                                ) : (
+                                    <span className="truncate text-ink-muted">
+                                        {t('common.workspace')}
                                     </span>
-                                </>
-                            ) : (
-                                <span className="truncate font-semibold text-ink">
-                                    {page.url.includes('/profile')
-                                        ? t('common.profile')
-                                        : currentWorkspace?.name ??
-                                          t('common.overview')}
+                                )}
+                                <ChevronRight
+                                    size={14}
+                                    className="shrink-0 text-ink-muted/60"
+                                    aria-hidden="true"
+                                />
+                                <span className="max-w-48 truncate font-semibold text-ink">
+                                    {page.props.project.name}
                                 </span>
-                            )}
-                        </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="hidden shrink-0 items-center gap-3 sm:flex">
                         <span
-                            className="inline-flex items-center gap-2 rounded-full bg-surface-subtle px-3 py-1.5 text-xs font-medium text-ink-muted"
+                            className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted"
                             aria-live="polite"
                         >
                             <span
@@ -223,7 +214,7 @@ export default function AuthenticatedLayout({
                         </span>
                         {canManageProjects && <Link
                             href={`${route('dashboard')}#new-project`}
-                            className="inline-flex items-center gap-2 rounded-xl bg-sage px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
+                            className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
                         >
                             <Plus size={16} aria-hidden="true" />
                             {t('common.new_project')}
@@ -307,6 +298,41 @@ export default function AuthenticatedLayout({
                             </span>
                         </div>
                         <div className="grid gap-1">
+                            <Dropdown>
+                                <Dropdown.Trigger>
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-sm font-semibold text-ink-body"
+                                        aria-label={t(
+                                            'common.switch_workspace',
+                                        )}
+                                    >
+                                        <span className="truncate">
+                                            {currentWorkspace?.name ??
+                                                t('common.your_workspace')}
+                                        </span>
+                                        <ChevronDown
+                                            size={15}
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </Dropdown.Trigger>
+                                <Dropdown.Content
+                                    width="48"
+                                    contentClasses="bg-surface py-1"
+                                >
+                                    {auth.workspaces.map((workspace) => (
+                                        <Dropdown.Link
+                                            key={workspace.id}
+                                            href={route('workspaces.show', {
+                                                workspace: workspace.id,
+                                            })}
+                                        >
+                                            {workspace.name}
+                                        </Dropdown.Link>
+                                    ))}
+                                </Dropdown.Content>
+                            </Dropdown>
                             <Link
                                 href={route('dashboard')}
                                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-sage/15"

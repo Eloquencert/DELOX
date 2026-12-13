@@ -71,7 +71,7 @@ export default function Welcome() {
                             </Link>
                             <Link
                                 href={route('register')}
-                                className="inline-flex items-center gap-2 rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
                             >
                                 {t('welcome.get_started')}
                                 <ArrowRight size={16} aria-hidden="true" />
@@ -102,7 +102,7 @@ export default function Welcome() {
                                 <div className="mt-8 flex flex-wrap items-center gap-3">
                                     <Link
                                         href={route('register')}
-                                        className="inline-flex items-center gap-2 rounded-xl bg-sage px-5 py-3 text-sm font-semibold text-ink shadow-[0_8px_24px_rgba(157,190,181,0.28)] transition hover:-translate-y-0.5 hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
+                                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-[#0f1a15] shadow-[0_8px_24px_rgba(143,168,155,0.28)] transition hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
                                     >
                                         {t('welcome.create_workspace')}
                                         <ArrowRight

@@ -211,7 +211,7 @@ export default function Members({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {t('members.add_member')}
                         </button>

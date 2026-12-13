@@ -12,6 +12,8 @@
     --color-border-subtle: #e5e2dc;
     --color-sage: #9dbeb5;
     --color-sage-hover: #89afa5;
+    --color-primary: #8fa89b;
+    --color-primary-hover: #7f988c;
     --color-sand: #d8b9a9;
     --color-sand-hover: #cca794;
     --color-ink: #1f2421;
@@ -65,6 +67,44 @@ body {
     font-feature-settings: 'cv11', 'ss01', 'tnum';
     font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
+}
+
+body,
+nav,
+header,
+main,
+aside,
+section,
+article,
+input,
+select,
+textarea,
+button,
+a,
+svg {
+    transition:
+        background-color 300ms ease,
+        color 300ms ease,
+        border-color 300ms ease,
+        fill 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body,
+    nav,
+    header,
+    main,
+    aside,
+    section,
+    article,
+    input,
+    select,
+    textarea,
+    button,
+    a,
+    svg {
+        transition-duration: 0ms;
+    }
 }
 
 * {

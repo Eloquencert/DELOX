@@ -416,7 +416,7 @@ export default function Board({
                                 <button
                                     type="button"
                                     onClick={deleteProject}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-[#c96a50]/30 px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96a50]/30"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-[#c96a50]/30 px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96a50]/30 dark:border-[#f87171]/50 dark:text-[#f87171] dark:hover:bg-[#f87171]/10"
                                 >
                                     <Trash2 size={15} aria-hidden="true" />
                                     {t('board.delete_project')}
@@ -555,7 +555,7 @@ export default function Board({
                                     disabled={
                                         creatingColumn || !newColumnName.trim()
                                     }
-                                    className="inline-flex items-center gap-2 rounded-xl bg-sage px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
                                 >
                                     <span aria-hidden="true">+</span>
                                     {t('board.add_column')}
@@ -726,7 +726,7 @@ export default function Board({
                                 <button
                                     type="submit"
                                     disabled={projectForm.processing}
-                                    className="rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {projectForm.processing
                                         ? t('common.saving')
