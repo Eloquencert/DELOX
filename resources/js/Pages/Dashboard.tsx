@@ -1,10 +1,12 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import CreateProjectModal from '@/Components/CreateProjectModal';
+import CreateWorkspaceModal from '@/Components/CreateWorkspaceModal';
 import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import { Workspace } from '@/types/delox';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowUpRight, FolderKanban, Plus, Trash2, Users } from 'lucide-react';
-import { FormEvent, useRef } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { FolderKanban, Plus, Trash2, Users } from 'lucide-react';
+import { useState } from 'react';
 
 interface DashboardProps extends PageProps {
     workspaces: Workspace[];
@@ -23,33 +25,8 @@ export default function Dashboard({
     canManageProjects,
 }: DashboardProps) {
     const { t } = useTranslation();
-    const workspaceForm = useForm({ name: '' });
-    const projectForm = useForm({ name: '', key: '', description: '' });
-    const projectFormRef = useRef<HTMLFormElement>(null);
-
-    const createWorkspace = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        workspaceForm.post(route('workspaces.store'), {
-            onSuccess: () => workspaceForm.reset(),
-        });
-    };
-
-    const createProject = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!currentWorkspace) {
-            return;
-        }
-
-        projectForm.transform((data) => ({
-            ...data,
-            key: data.key.trim().toUpperCase(),
-        }));
-        projectForm.post(
-            route('projects.store', { workspace: currentWorkspace.id }),
-            { onSuccess: () => projectForm.reset() },
-        );
-    };
+    const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+    const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
     const deleteWorkspace = () => {
         if (
@@ -72,8 +49,8 @@ export default function Dashboard({
         <AuthenticatedLayout>
             <Head title={t('dashboard.title')} />
 
-            <main className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:px-8">
-                <aside className="space-y-5">
+            <main className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-6 md:py-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:px-8">
+                <aside className="hidden space-y-5 md:block">
                     <section>
                         <div className="mb-2 flex items-center justify-between px-2">
                             <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">
@@ -109,45 +86,14 @@ export default function Dashboard({
                         </nav>
                     </section>
 
-                    <form
-                        onSubmit={createWorkspace}
-                        className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-[0_2px_12px_rgba(31,36,33,0.04)]"
+                    <button
+                        type="button"
+                        onClick={() => setCreateWorkspaceOpen(true)}
+                        className="inline-flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-muted transition hover:bg-sage/10 hover:text-ink-body"
                     >
-                        <div>
-                            <h2 className="text-sm font-semibold text-ink">
-                                {t('dashboard.new_workspace')}
-                            </h2>
-                            <p className="mt-1 text-xs leading-5 text-ink-muted">
-                                {t('dashboard.new_workspace_description')}
-                            </p>
-                        </div>
-                        <label htmlFor="workspace-name" className="sr-only">
-                            {t('dashboard.workspace_name')}
-                        </label>
-                        <input
-                            id="workspace-name"
-                            value={workspaceForm.data.name}
-                            onChange={(event) =>
-                                workspaceForm.setData('name', event.target.value)
-                            }
-                            maxLength={255}
-                            placeholder={t('dashboard.workspace_name')}
-                            className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
-                            required
-                        />
-                        {workspaceForm.errors.name && (
-                            <p role="alert" className="text-xs text-[#9f4633]">
-                                {workspaceForm.errors.name}
-                            </p>
-                        )}
-                        <button
-                            type="submit"
-                            disabled={workspaceForm.processing}
-                            className="w-full rounded-xl border border-border px-3 py-2.5 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 disabled:opacity-50"
-                        >
-                            {t('dashboard.create_workspace')}
-                        </button>
-                    </form>
+                        <Plus size={16} aria-hidden="true" />
+                        {t('dashboard.new_workspace')}
+                    </button>
                 </aside>
 
                 <section className="min-w-0">
@@ -221,11 +167,6 @@ export default function Dashboard({
                                                 <span className="rounded-lg bg-sand/30 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#5a3626]">
                                                     {project.key}
                                                 </span>
-                                                <ArrowUpRight
-                                                    size={17}
-                                                    className="text-ink-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
-                                                    aria-hidden="true"
-                                                />
                                             </div>
                                             <h3 className="mt-4 text-base font-semibold text-ink">
                                                 {project.name}
@@ -237,10 +178,38 @@ export default function Dashboard({
                                                     )}
                                             </p>
                                             <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-                                                <span className="text-xs font-medium tabular-nums text-ink-muted">
-                                                    {project.tasks_count ?? 0}{' '}
-                                                    {t('common.tasks')}
-                                                </span>
+                                                <div className="min-w-0 flex-1 pr-3">
+                                                    <span className="text-xs font-medium tabular-nums text-ink-muted">
+                                                        {project.tasks_count ?? 0}{' '}
+                                                        {t('common.tasks')}
+                                                    </span>
+                                                    <div
+                                                        className="mt-2 h-1.5 w-full max-w-28 overflow-hidden rounded-full bg-sand/30"
+                                                        role="progressbar"
+                                                        aria-valuemin={0}
+                                                        aria-valuemax={
+                                                            project.tasks_count ?? 0
+                                                        }
+                                                        aria-valuenow={
+                                                            project.completed_tasks_count ?? 0
+                                                        }
+                                                    >
+                                                        <div
+                                                            className="h-full rounded-full bg-sage transition-all"
+                                                            style={{
+                                                                width: `${
+                                                                    (project.tasks_count ?? 0) > 0
+                                                                        ? Math.round(
+                                                                              ((project.completed_tasks_count ?? 0) /
+                                                                                  (project.tasks_count ?? 1)) *
+                                                                                  100,
+                                                                          )
+                                                                        : 0
+                                                                }%`,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
                                                 <div
                                                     className="flex items-center"
                                                     aria-label={`${currentWorkspace.users_count ?? currentWorkspace.users?.length ?? 0} workspace members`}
@@ -279,7 +248,7 @@ export default function Dashboard({
                                     ))}
                                 </div>
                             ) : (
-                                <div className="mb-8 rounded-2xl border border-dashed border-sage/70 bg-surface/70 px-6 py-10 text-center">
+                                <div className="mb-8 rounded-2xl border border-dashed border-sage/70 bg-surface/70 px-5 py-6 text-center md:px-6 md:py-10">
                                     <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-sage/25 text-[#41675d]">
                                         <FolderKanban
                                             size={22}
@@ -300,101 +269,19 @@ export default function Dashboard({
                                                   'dashboard.no_projects_description',
                                               )}
                                     </p>
-                                </div>
-                            )}
-
-                            {canManageProjects && (
-                                <form
-                                    id="new-project"
-                                    ref={projectFormRef}
-                                    onSubmit={createProject}
-                                    className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_12px_rgba(31,36,33,0.04)] sm:p-6"
-                                >
-                                <div>
-                                    <h2 className="text-base font-semibold text-ink">
-                                        {t('dashboard.create_project')}
-                                    </h2>
-                                    <p className="mt-1 text-sm text-ink-muted">
-                                        {t(
-                                            'dashboard.create_project_description',
-                                        )}
-                                    </p>
-                                </div>
-                                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
-                                    <label className="block text-sm font-semibold text-ink-body">
-                                        {t('common.name')}
-                                        <input
-                                            value={projectForm.data.name}
-                                            onChange={(event) =>
-                                                projectForm.setData(
-                                                    'name',
-                                                    event.target.value,
-                                                )
+                                    {canManageProjects && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCreateProjectOpen(true)
                                             }
-                                            maxLength={255}
-                                            required
-                                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
-                                        />
-                                        {projectForm.errors.name && (
-                                            <span className="mt-1 block text-xs text-[#9f4633]">
-                                                {projectForm.errors.name}
-                                            </span>
-                                        )}
-                                    </label>
-                                    <label className="block text-sm font-semibold text-ink-body">
-                                        {t('common.key')}
-                                        <input
-                                            value={projectForm.data.key}
-                                            onChange={(event) =>
-                                                projectForm.setData(
-                                                    'key',
-                                                    event.target.value
-                                                        .toUpperCase()
-                                                        .slice(0, 6),
-                                                )
-                                            }
-                                            maxLength={6}
-                                            required
-                                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle font-mono uppercase tabular-nums text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
-                                        />
-                                        {projectForm.errors.key && (
-                                            <span className="mt-1 block text-xs text-[#9f4633]">
-                                                {projectForm.errors.key}
-                                            </span>
-                                        )}
-                                    </label>
+                                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                                        >
+                                            <Plus size={16} aria-hidden="true" />
+                                            {t('dashboard.create_project_button')}
+                                        </button>
+                                    )}
                                 </div>
-                                <label className="block text-sm font-semibold text-ink-body">
-                                    {t('common.description')}
-                                    <textarea
-                                        value={projectForm.data.description}
-                                        onChange={(event) =>
-                                            projectForm.setData(
-                                                'description',
-                                                event.target.value,
-                                            )
-                                        }
-                                        rows={3}
-                                        maxLength={10000}
-                                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
-                                    />
-                                </label>
-                                {projectForm.errors.description && (
-                                    <p role="alert" className="text-sm text-[#9f4633]">
-                                        {projectForm.errors.description}
-                                    </p>
-                                )}
-                                <button
-                                    type="submit"
-                                    disabled={projectForm.processing}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    <Plus size={16} aria-hidden="true" />
-                                    {projectForm.processing
-                                        ? t('common.creating')
-                                        : t('dashboard.create_project_button')}
-                                </button>
-                                </form>
                             )}
                         </>
                     ) : (
@@ -408,10 +295,28 @@ export default function Dashboard({
                             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-muted">
                                 {t('dashboard.first_workspace_description')}
                             </p>
+                            <button
+                                type="button"
+                                onClick={() => setCreateWorkspaceOpen(true)}
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover"
+                            >
+                                <Plus size={16} aria-hidden="true" />
+                                {t('dashboard.create_workspace')}
+                            </button>
                         </div>
                     )}
                 </section>
             </main>
+
+            <CreateWorkspaceModal
+                show={createWorkspaceOpen}
+                onClose={() => setCreateWorkspaceOpen(false)}
+            />
+            <CreateProjectModal
+                workspace={currentWorkspace}
+                show={createProjectOpen}
+                onClose={() => setCreateProjectOpen(false)}
+            />
         </AuthenticatedLayout>
     );
 }

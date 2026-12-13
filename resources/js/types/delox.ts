@@ -24,6 +24,7 @@ export interface WorkspaceProject {
     key: string;
     description: string | null;
     tasks_count?: number;
+    completed_tasks_count?: number;
 }
 
 export interface Workspace {

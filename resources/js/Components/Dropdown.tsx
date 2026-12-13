@@ -73,7 +73,8 @@ const Content = ({
     let widthClasses = '';
 
     if (width === '48') {
-        widthClasses = 'w-[min(12rem,calc(100vw-2rem))]';
+        widthClasses =
+            'w-[min(12rem,calc(100vw-32px))] max-w-[calc(100vw-32px)]';
     } else if (width === 'notification') {
         widthClasses = 'w-[min(90vw,360px)]';
     }

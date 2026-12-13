@@ -27,7 +27,11 @@ class WorkspaceController extends Controller
             ->withCount('users')
             ->with([
                 'users:id,name',
-                'projects' => fn ($query) => $query->withCount('tasks'),
+                'projects' => fn ($query) => $query->withCount([
+                    'tasks',
+                    'tasks as completed_tasks_count' => fn ($taskQuery) => $taskQuery
+                        ->whereHas('column', fn ($columnQuery) => $columnQuery->where('name', 'Done')),
+                ]),
             ])
             ->get();
 
