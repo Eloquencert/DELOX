@@ -1,4 +1,7 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import LocaleSwitcher from '@/Components/LocaleSwitcher';
+import ThemeToggle from '@/Components/ThemeToggle';
+import { useTranslation } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -12,16 +15,29 @@ import {
     Zap,
 } from 'lucide-react';
 
-const previewTasks = [
-    { title: 'Shape the next release', priority: 'High', accent: 'sand' },
-    { title: 'Review onboarding notes', priority: 'Medium', accent: 'sage' },
-    { title: 'Share progress with the team', priority: 'Low', accent: 'stone' },
-];
-
 export default function Welcome() {
+    const { t } = useTranslation();
+    const previewTasks = [
+        {
+            title: t('welcome.preview_task_one'),
+            priority: t('board.priority_high'),
+            accent: 'sand',
+        },
+        {
+            title: t('welcome.preview_task_two'),
+            priority: t('board.priority_medium'),
+            accent: 'sage',
+        },
+        {
+            title: t('welcome.preview_task_three'),
+            priority: t('board.priority_low'),
+            accent: 'stone',
+        },
+    ];
+
     return (
         <>
-            <Head title="A calmer way to work" />
+            <Head title={t('welcome.title')} />
             <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
                 <div
                     aria-hidden="true"
@@ -36,26 +52,28 @@ export default function Welcome() {
                     <header className="flex h-20 items-center justify-between border-b border-border/80">
                         <Link
                             href="/"
-                            aria-label="delox home"
+                            aria-label="delox"
                             className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
                         >
                             <ApplicationLogo className="h-10 w-32" />
                         </Link>
                         <nav
-                            aria-label="Main navigation"
+                            aria-label={t('common.actions')}
                             className="flex items-center gap-2 sm:gap-3"
                         >
+                            <LocaleSwitcher />
+                            <ThemeToggle />
                             <Link
                                 href={route('login')}
                                 className="rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
                             >
-                                Sign in
+                                {t('welcome.sign_in')}
                             </Link>
                             <Link
                                 href={route('register')}
                                 className="inline-flex items-center gap-2 rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
                             >
-                                Get started
+                                {t('welcome.get_started')}
                                 <ArrowRight size={16} aria-hidden="true" />
                             </Link>
                         </nav>
@@ -64,14 +82,14 @@ export default function Welcome() {
                     <main>
                         <section className="grid items-center gap-14 py-16 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:py-28">
                             <div className="max-w-xl">
-                                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sage/40 bg-white/70 px-3.5 py-2 text-xs font-semibold tracking-wide text-ink-body shadow-sm">
+                                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sage/40 bg-surface/70 px-3.5 py-2 text-xs font-semibold tracking-wide text-ink-body shadow-sm">
                                     <span className="size-2 rounded-full bg-sage" />
-                                    A calmer workspace for focused teams
+                                    {t('welcome.badge')}
                                 </div>
                                 <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-ink sm:text-5xl lg:text-6xl">
-                                    Make room for your team’s{' '}
-                                    <span className="relative whitespace-nowrap">
-                                        best work.
+                                    {t('welcome.hero_title_prefix')}{' '}
+                                    <span className="relative inline-block max-w-full whitespace-normal">
+                                        {t('welcome.hero_title_accent')}
                                         <span
                                             aria-hidden="true"
                                             className="absolute -bottom-1 left-0 -z-10 h-3 w-full rounded-full bg-sand/50"
@@ -79,16 +97,14 @@ export default function Welcome() {
                                     </span>
                                 </h1>
                                 <p className="mt-6 max-w-lg text-base leading-7 text-ink-muted sm:text-lg">
-                                    Keep projects clear, conversations close,
-                                    and progress moving. delox brings your
-                                    team’s work together without adding noise.
+                                    {t('welcome.hero_description')}
                                 </p>
                                 <div className="mt-8 flex flex-wrap items-center gap-3">
                                     <Link
                                         href={route('register')}
                                         className="inline-flex items-center gap-2 rounded-xl bg-sage px-5 py-3 text-sm font-semibold text-ink shadow-[0_8px_24px_rgba(157,190,181,0.28)] transition hover:-translate-y-0.5 hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
                                     >
-                                        Create your workspace
+                                        {t('welcome.create_workspace')}
                                         <ArrowRight
                                             size={16}
                                             aria-hidden="true"
@@ -100,7 +116,7 @@ export default function Welcome() {
                                             className="text-[#557c70]"
                                             aria-hidden="true"
                                         />
-                                        Simple to get started
+                                        {t('welcome.simple_start')}
                                     </span>
                                 </div>
                                 <div className="mt-12 flex flex-wrap gap-x-6 gap-y-3 border-t border-border/80 pt-6 text-sm text-ink-muted">
@@ -110,7 +126,7 @@ export default function Welcome() {
                                             className="text-ink-body"
                                             aria-hidden="true"
                                         />
-                                        Made for teams
+                                        {t('welcome.made_for_teams')}
                                     </span>
                                     <span className="inline-flex items-center gap-2">
                                         <Zap
@@ -118,7 +134,7 @@ export default function Welcome() {
                                             className="text-ink-body"
                                             aria-hidden="true"
                                         />
-                                        Updates in real time
+                                        {t('welcome.real_time')}
                                     </span>
                                     <span className="inline-flex items-center gap-2">
                                         <Clock3
@@ -126,7 +142,7 @@ export default function Welcome() {
                                             className="text-ink-body"
                                             aria-hidden="true"
                                         />
-                                        Less busywork
+                                        {t('welcome.less_busywork')}
                                     </span>
                                 </div>
                             </div>
@@ -140,7 +156,7 @@ export default function Welcome() {
                                     aria-hidden="true"
                                     className="absolute -right-5 bottom-12 size-24 rounded-full bg-sage/50"
                                 />
-                                <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-white p-3 shadow-[0_24px_70px_rgba(31,36,33,0.12)] sm:p-5">
+                                <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-surface p-3 shadow-[0_24px_70px_rgba(31,36,33,0.12)] sm:p-5">
                                     <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
                                         <div className="flex min-w-0 items-center gap-3">
                                             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage/25 text-ink">
@@ -152,17 +168,23 @@ export default function Welcome() {
                                             </div>
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-semibold text-ink">
-                                                    Product launch
+                                                    {t(
+                                                        'welcome.preview_product_launch',
+                                                    )}
                                                 </p>
                                                 <p className="text-xs text-ink-muted">
-                                                    Workspace / Projects
+                                                    {t(
+                                                        'welcome.preview_workspace',
+                                                    )}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <button
                                                 type="button"
-                                                aria-label="Search preview"
+                                                aria-label={t(
+                                                    'welcome.preview_search',
+                                                )}
                                                 className="hidden rounded-lg border border-border p-2 text-ink-muted sm:block"
                                             >
                                                 <Search
@@ -175,7 +197,7 @@ export default function Welcome() {
                                                     (initial, index) => (
                                                         <span
                                                             key={initial}
-                                                            className={`flex size-8 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold text-ink ${
+                                                            className={`flex size-8 items-center justify-center rounded-full border-2 border-surface text-[10px] font-bold text-ink ${
                                                                 index === 1
                                                                     ? 'bg-sage'
                                                                     : 'bg-sand'
@@ -192,17 +214,23 @@ export default function Welcome() {
                                     <div className="grid gap-3 py-4 sm:grid-cols-3">
                                         {[
                                             {
-                                                name: 'Up next',
+                                                name: t(
+                                                    'welcome.preview_up_next',
+                                                ),
                                                 count: 3,
                                                 tasks: previewTasks.slice(0, 2),
                                             },
                                             {
-                                                name: 'In progress',
+                                                name: t(
+                                                    'welcome.preview_in_progress',
+                                                ),
                                                 count: 2,
                                                 tasks: previewTasks.slice(1, 3),
                                             },
                                             {
-                                                name: 'Done',
+                                                name: t(
+                                                    'welcome.preview_done',
+                                                ),
                                                 count: 4,
                                                 tasks: previewTasks.slice(2, 3),
                                             },
@@ -223,7 +251,7 @@ export default function Welcome() {
                                                     {column.tasks.map((task) => (
                                                         <article
                                                             key={`${column.name}-${task.title}`}
-                                                            className="rounded-xl border border-border-subtle bg-white p-3 shadow-[0_1px_4px_rgba(31,36,33,0.03)]"
+                                                            className="rounded-xl border border-border-subtle bg-surface p-3 shadow-[0_1px_4px_rgba(31,36,33,0.03)]"
                                                         >
                                                             <p className="mb-2 text-[10px] font-medium tabular-nums text-ink-muted">
                                                                 DLX-12
@@ -259,7 +287,9 @@ export default function Welcome() {
                                                         size={12}
                                                         aria-hidden="true"
                                                     />
-                                                    Add task
+                                                    {t(
+                                                        'welcome.preview_add_task',
+                                                    )}
                                                 </div>
                                             </div>
                                         ))}
@@ -268,14 +298,14 @@ export default function Welcome() {
                                     <div className="flex items-center justify-between rounded-xl bg-canvas/80 px-3 py-2.5 text-xs text-ink-muted">
                                         <span className="inline-flex items-center gap-2">
                                             <span className="size-2 rounded-full bg-sage" />
-                                            Everyone is up to date
+                                            {t('welcome.preview_updated')}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
                                             <MessageSquare
                                                 size={13}
                                                 aria-hidden="true"
                                             />
-                                            Shared context
+                                            {t('welcome.preview_context')}
                                         </span>
                                     </div>
                                 </div>
@@ -284,7 +314,7 @@ export default function Welcome() {
 
                         <section className="border-t border-border/80 py-8 text-center">
                             <p className="text-sm text-ink-muted">
-                                A little more focus. A lot more momentum.
+                                {t('welcome.footer')}
                             </p>
                         </section>
                     </main>

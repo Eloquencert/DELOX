@@ -1,4 +1,5 @@
 import { BoardTask, TaskComment, TaskPriority, User } from '@/types/delox';
+import { useTranslation } from '@/lib/i18n';
 import axios from 'axios';
 import { FormEvent, useEffect, useState } from 'react';
 
@@ -25,6 +26,7 @@ export default function TaskDetailDrawer({
     onTaskDeleted,
     onCommentAdded,
 }: TaskDetailDrawerProps) {
+    const { t, formatDate } = useTranslation();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [priority, setPriority] = useState<TaskPriority>('medium');
@@ -85,11 +87,12 @@ export default function TaskDetailDrawer({
             );
 
             onTaskUpdated(response.data.task);
+            onClose();
         } catch (requestError: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ?? 'Could not save this task.'
-                    : 'Could not save this task.',
+                    ? requestError.response?.data?.message ?? t('task.save_error')
+                    : t('task.save_error'),
             );
         } finally {
             setSaving(false);
@@ -118,8 +121,9 @@ export default function TaskDetailDrawer({
         } catch (requestError: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ?? 'Could not post this comment.'
-                    : 'Could not post this comment.',
+                    ? requestError.response?.data?.message ??
+                      t('task.comment_error')
+                    : t('task.comment_error'),
             );
         } finally {
             setSaving(false);
@@ -127,7 +131,13 @@ export default function TaskDetailDrawer({
     };
 
     const deleteTask = async () => {
-        if (!window.confirm(`Delete ${projectKey}-${task.number}?`)) {
+        if (
+            !window.confirm(
+                t('task.delete_confirm', {
+                    task: `${projectKey}-${task.number}`,
+                }),
+            )
+        ) {
             return;
         }
 
@@ -141,8 +151,9 @@ export default function TaskDetailDrawer({
         } catch (requestError: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ?? 'Could not delete this task.'
-                    : 'Could not delete this task.',
+                    ? requestError.response?.data?.message ??
+                      t('task.delete_error')
+                    : t('task.delete_error'),
             );
         } finally {
             setSaving(false);
@@ -153,7 +164,7 @@ export default function TaskDetailDrawer({
         <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
             <button
                 type="button"
-                aria-label="Close task details"
+                aria-label={t('task.close_details')}
                 className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
                 onClick={onClose}
             />
@@ -161,9 +172,9 @@ export default function TaskDetailDrawer({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="task-drawer-title"
-                className="relative flex h-full w-full max-w-xl animate-[drawer-in_180ms_ease-out] flex-col overflow-y-auto border-l border-border bg-white shadow-2xl"
+                className="relative flex h-full w-full max-w-xl animate-[drawer-in_180ms_ease-out] flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl"
             >
-                <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-white/95 px-6 py-4 backdrop-blur">
+                <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface/95 px-6 py-4 backdrop-blur">
                     <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
                         {projectKey}-{task.number}
                     </span>
@@ -172,7 +183,7 @@ export default function TaskDetailDrawer({
                         onClick={onClose}
                         className="rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-sand/15 hover:text-ink"
                     >
-                        Close
+                        {t('common.close')}
                     </button>
                 </header>
 
@@ -180,7 +191,9 @@ export default function TaskDetailDrawer({
                     <div className="flex-1 space-y-6 px-6 py-6">
                         {canManage ? (
                             <label className="block">
-                                <span className="sr-only">Task title</span>
+                                <span className="sr-only">
+                                    {t('task.title_label')}
+                                </span>
                                 <input
                                     id="task-drawer-title"
                                     value={title}
@@ -201,7 +214,7 @@ export default function TaskDetailDrawer({
 
                         <div>
                             <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                Description
+                                {t('task.description_label')}
                             </span>
                             {canManage ? (
                                 <textarea
@@ -209,12 +222,14 @@ export default function TaskDetailDrawer({
                                     onChange={(event) => setDescription(event.target.value)}
                                     rows={5}
                                     maxLength={20000}
-                                    placeholder="Add details or notes..."
-                                    className="w-full resize-y rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm leading-6 text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    placeholder={t(
+                                        'task.description_placeholder',
+                                    )}
+                                    className="w-full resize-y rounded-xl border border-border-subtle bg-surface-subtle text-sm leading-6 text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                             ) : (
                                 <p className="whitespace-pre-wrap text-sm leading-6 text-ink-body">
-                                    {task.description || 'No description.'}
+                                    {task.description || t('common.no_description')}
                                 </p>
                             )}
                         </div>
@@ -222,7 +237,7 @@ export default function TaskDetailDrawer({
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="rounded-xl border border-border bg-surface-subtle p-3">
                                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    Status / column
+                                    {t('common.status_column')}
                                 </span>
                                 <p className="truncate text-sm font-semibold text-ink">
                                     {columnName}
@@ -230,7 +245,7 @@ export default function TaskDetailDrawer({
                             </div>
                             <div className="block">
                                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    Priority
+                                    {t('common.priority')}
                                 </span>
                                 {canManage ? (
                                     <select
@@ -238,12 +253,14 @@ export default function TaskDetailDrawer({
                                         onChange={(event) =>
                                             setPriority(event.target.value as TaskPriority)
                                         }
-                                        className="w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm capitalize text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm capitalize text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                     >
                                         {(['low', 'medium', 'high', 'urgent'] as const).map(
                                             (option) => (
                                                 <option key={option} value={option}>
-                                                    {option}
+                                                    {t(
+                                                        `board.priority_${option}`,
+                                                    )}
                                                 </option>
                                             ),
                                         )}
@@ -256,15 +273,17 @@ export default function TaskDetailDrawer({
                             </div>
                             <div className="block">
                                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    Assignee
+                                    {t('common.assignee')}
                                 </span>
                                 {canManage ? (
                                     <select
                                         value={assigneeId}
                                         onChange={(event) => setAssigneeId(event.target.value)}
-                                        className="w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                     >
-                                        <option value="">Unassigned</option>
+                                        <option value="">
+                                            {t('common.unassigned')}
+                                        </option>
                                         {members.map((member) => (
                                             <option key={member.id} value={member.id}>
                                                 {member.name}
@@ -273,24 +292,27 @@ export default function TaskDetailDrawer({
                                     </select>
                                 ) : (
                                     <p className="text-sm text-ink-body">
-                                        {task.assignee?.name ?? 'Unassigned'}
+                                        {task.assignee?.name ??
+                                            t('common.unassigned')}
                                     </p>
                                 )}
                             </div>
                             <div className="block">
                                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    Due date
+                                    {t('common.due_date')}
                                 </span>
                                 {canManage ? (
                                     <input
                                         type="date"
                                         value={dueDate}
                                         onChange={(event) => setDueDate(event.target.value)}
-                                        className="w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm tabular-nums text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm tabular-nums text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                     />
                                 ) : (
                                     <p className="text-sm tabular-nums text-ink-body">
-                                        {task.due_date ?? 'No due date'}
+                                        {task.due_date
+                                            ? formatDate(task.due_date)
+                                            : t('common.no_due_date')}
                                     </p>
                                 )}
                             </div>
@@ -301,12 +323,12 @@ export default function TaskDetailDrawer({
                                 id="activity-heading"
                                 className="text-sm font-semibold text-ink"
                             >
-                                Activity
+                                {t('task.activity_heading')}
                             </h2>
                             {task.comments.map((comment) => (
                                 <article
                                     key={comment.id}
-                                    className="rounded-xl border border-border bg-white p-3.5"
+                                    className="rounded-xl border border-border bg-surface p-3.5"
                                 >
                                     <div className="flex items-center justify-between gap-3 text-xs">
                                         <span className="font-semibold text-ink-body">
@@ -324,13 +346,13 @@ export default function TaskDetailDrawer({
                             {task.comments.length === 0 && (
                                 <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
                                     {canManage
-                                        ? 'No comments yet. Start the conversation.'
-                                        : 'No comments yet.'}
+                                        ? t('task.no_comments_manage')
+                                        : t('task.no_comments')}
                                 </p>
                             )}
                             {canManage && <form onSubmit={addComment} className="space-y-2">
                                 <label htmlFor="task-comment" className="sr-only">
-                                    Add a comment
+                                    {t('task.comment_placeholder')}
                                 </label>
                                 <textarea
                                     id="task-comment"
@@ -338,8 +360,8 @@ export default function TaskDetailDrawer({
                                     onChange={(event) => setCommentBody(event.target.value)}
                                     rows={3}
                                     maxLength={10000}
-                                    placeholder="Write a comment..."
-                                    className="w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    placeholder={t('task.comment_placeholder')}
+                                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                                 <div className="flex justify-end">
                                     <button
@@ -347,7 +369,7 @@ export default function TaskDetailDrawer({
                                         disabled={saving || !commentBody.trim()}
                                         className="rounded-xl bg-sage px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        Post comment
+                                        {t('task.post_comment')}
                                     </button>
                                 </div>
                             </form>}
@@ -360,14 +382,14 @@ export default function TaskDetailDrawer({
                         )}
                     </div>
 
-                    {canManage && <footer className="sticky bottom-0 flex items-center justify-between border-t border-border bg-white/95 px-6 py-4 backdrop-blur">
+                    {canManage && <footer className="sticky bottom-0 flex items-center justify-between border-t border-border bg-surface/95 px-6 py-4 backdrop-blur">
                         <button
                             type="button"
                             disabled={saving}
                             onClick={deleteTask}
                             className="rounded-xl px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 disabled:opacity-40"
                         >
-                            Delete task
+                            {t('task.delete_task')}
                         </button>
                         <button
                             type="button"
@@ -375,7 +397,9 @@ export default function TaskDetailDrawer({
                             disabled={saving || !title.trim()}
                             className="rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            {saving ? 'Saving...' : 'Save changes'}
+                            {saving
+                                ? t('common.saving')
+                                : t('board.save_changes')}
                         </button>
                     </footer>}
                 </div>

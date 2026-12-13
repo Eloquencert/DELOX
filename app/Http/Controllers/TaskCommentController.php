@@ -41,6 +41,8 @@ class TaskCommentController extends Controller
             'task.commented',
             "Added a comment to {$taskCode}.",
             $task,
+            translationKey: 'activity.task_commented',
+            translationReplacements: ['task' => $taskCode],
         );
 
         $recipients = collect([$task->creator, $task->assignee])

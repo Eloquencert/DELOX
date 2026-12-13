@@ -1,8 +1,13 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import LocaleSwitcher from '@/Components/LocaleSwitcher';
+import ThemeToggle from '@/Components/ThemeToggle';
+import { useTranslation } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 import { PropsWithChildren } from 'react';
 
 export default function Guest({ children }: PropsWithChildren) {
+    const { t } = useTranslation();
+
     return (
         <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-4 py-12">
             <div
@@ -14,6 +19,10 @@ export default function Guest({ children }: PropsWithChildren) {
                 className="pointer-events-none absolute -bottom-40 -right-36 size-96 rounded-full bg-sand/25 blur-3xl"
             />
             <main className="relative w-full max-w-md">
+                <div className="absolute -top-12 right-0 flex items-center gap-2">
+                    <LocaleSwitcher />
+                    <ThemeToggle />
+                </div>
                 <Link href="/">
                     <ApplicationLogo className="mx-auto h-16 w-40" />
                 </Link>
@@ -22,7 +31,7 @@ export default function Guest({ children }: PropsWithChildren) {
                     {children}
                 </div>
                 <p className="mt-6 text-center text-xs text-ink-muted">
-                    A little more focus. A lot more momentum.
+                    {t('welcome.footer')}
                 </p>
             </main>
         </div>

@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 
@@ -18,6 +20,17 @@
     --color-rust: #c96a50;
 }
 
+:root[data-theme='dark'] {
+    --color-canvas: #101412;
+    --color-surface: #171c19;
+    --color-surface-subtle: #1b211e;
+    --color-border: #303934;
+    --color-border-subtle: #2a312d;
+    --color-ink: #f3f5f3;
+    --color-ink-body: #d1d6d2;
+    --color-ink-muted: #99a39d;
+}
+
 @layer base {
     input:not([type='checkbox']):not([type='radio']),
     select,
@@ -30,6 +43,20 @@
 
 html {
     scroll-behavior: smooth;
+}
+
+html[data-theme='light'] {
+    color-scheme: light;
+}
+
+html[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+button:not(:disabled),
+[role='button'],
+a {
+    cursor: pointer;
 }
 
 body {

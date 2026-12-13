@@ -23,7 +23,10 @@ class TaskAlert extends Notification
     {
         return self::forTask(
             'assignment',
-            "You were assigned to {$task->project->key}-{$task->number}: {$task->title}.",
+            __('notifications.assigned', [
+                'task' => "{$task->project->key}-{$task->number}",
+                'title' => $task->title,
+            ]),
             $task,
         );
     }
@@ -32,7 +35,11 @@ class TaskAlert extends Notification
     {
         return self::forTask(
             'comment',
-            "{$commenterName} commented on {$task->project->key}-{$task->number}: {$task->title}.",
+            __('notifications.commented', [
+                'name' => $commenterName,
+                'task' => "{$task->project->key}-{$task->number}",
+                'title' => $task->title,
+            ]),
             $task,
         );
     }
@@ -41,7 +48,10 @@ class TaskAlert extends Notification
     {
         return self::forTask(
             'due_soon',
-            "{$task->project->key}-{$task->number}: {$task->title} is due tomorrow.",
+            __('notifications.due_tomorrow', [
+                'task' => "{$task->project->key}-{$task->number}",
+                'title' => $task->title,
+            ]),
             $task,
         );
     }

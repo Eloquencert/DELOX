@@ -1,0 +1,47 @@
+import { useTranslation } from '@/lib/i18n';
+import { router } from '@inertiajs/react';
+
+export default function LocaleSwitcher() {
+    const { locale, t } = useTranslation();
+
+    const changeLocale = (nextLocale: 'en' | 'uk') => {
+        if (nextLocale === locale) {
+            return;
+        }
+
+        router.patch(
+            route('locale.update'),
+            { locale: nextLocale },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    document.documentElement.lang =
+                        nextLocale === 'uk' ? 'uk' : 'en';
+                },
+            },
+        );
+    };
+
+    return (
+        <div
+            className="inline-flex items-center rounded-xl border border-border bg-surface p-1"
+            aria-label={t('preferences.language')}
+        >
+            {(['en', 'uk'] as const).map((option) => (
+                <button
+                    key={option}
+                    type="button"
+                    onClick={() => changeLocale(option)}
+                    aria-pressed={locale === option}
+                    className={`rounded-lg px-2 py-1 text-xs font-bold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${
+                        locale === option
+                            ? 'bg-sage/30 text-ink'
+                            : 'text-ink-muted hover:bg-surface-subtle hover:text-ink'
+                    }`}
+                >
+                    {option}
+                </button>
+            ))}
+        </div>
+    );
+}

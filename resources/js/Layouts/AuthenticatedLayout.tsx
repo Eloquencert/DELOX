@@ -1,6 +1,9 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
+import LocaleSwitcher from '@/Components/LocaleSwitcher';
 import NotificationBell from '@/Components/NotificationBell';
+import ThemeToggle from '@/Components/ThemeToggle';
+import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import {
     AppNotification,
@@ -34,6 +37,7 @@ export default function AuthenticatedLayout({
     children,
 }: PropsWithChildren<{ header?: ReactNode }>) {
     const page = usePage<ShellPageProps>();
+    const { t } = useTranslation();
     usePoll(30_000, {
         only: ['notifications', 'unreadNotificationsCount'],
     });
@@ -91,7 +95,7 @@ export default function AuthenticatedLayout({
 
     return (
         <div className="min-h-screen bg-canvas text-ink-body">
-            <nav className="sticky top-0 z-30 border-b border-border bg-white/90 backdrop-blur-md">
+            <nav className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
                 <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <div className="flex min-w-0 items-center gap-4">
                         <Link
@@ -109,7 +113,7 @@ export default function AuthenticatedLayout({
                                 <button
                                     type="button"
                                     className="inline-flex max-w-52 items-center gap-2 rounded-xl border border-transparent px-3 py-2 text-sm font-semibold text-ink-body transition hover:border-sand/50 hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
-                                    aria-label="Switch workspace"
+                                    aria-label={t('common.switch_workspace')}
                                 >
                                     <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-sand/40 text-[10px] font-bold text-[#5a3626]">
                                         {currentWorkspace?.name
@@ -128,10 +132,10 @@ export default function AuthenticatedLayout({
                             </Dropdown.Trigger>
                             <Dropdown.Content
                                 width="48"
-                                contentClasses="bg-white py-1"
+                                contentClasses="bg-surface py-1"
                             >
                                 <p className="px-4 pb-2 pt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    Your workspaces
+                                    {t('common.your_workspaces')}
                                 </p>
                                 {auth.workspaces.map((workspace) => (
                                     <Dropdown.Link
@@ -153,7 +157,7 @@ export default function AuthenticatedLayout({
                                 ))}
                                 <div className="my-1 border-t border-border" />
                                 <Dropdown.Link href={route('dashboard')}>
-                                    Manage workspaces
+                                    {t('common.manage_workspaces')}
                                 </Dropdown.Link>
                             </Dropdown.Content>
                         </Dropdown>
@@ -178,7 +182,7 @@ export default function AuthenticatedLayout({
                                         </Link>
                                     ) : (
                                         <span className="truncate text-ink-muted">
-                                            Workspace
+                                            {t('common.workspace')}
                                         </span>
                                     )}
                                     <ChevronRight
@@ -193,8 +197,9 @@ export default function AuthenticatedLayout({
                             ) : (
                                 <span className="truncate font-semibold text-ink">
                                     {page.url.includes('/profile')
-                                        ? 'Profile'
-                                        : currentWorkspace?.name ?? 'Overview'}
+                                        ? t('common.profile')
+                                        : currentWorkspace?.name ??
+                                          t('common.overview')}
                                 </span>
                             )}
                         </div>
@@ -212,21 +217,23 @@ export default function AuthenticatedLayout({
                                         : 'bg-sand'
                                 }`}
                             />
-                            {realtimeConnected ? 'Live' : 'Offline'}
+                            {realtimeConnected
+                                ? t('common.live')
+                                : t('common.offline')}
                         </span>
                         {canManageProjects && <Link
                             href={`${route('dashboard')}#new-project`}
                             className="inline-flex items-center gap-2 rounded-xl bg-sage px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/60 focus-visible:ring-offset-2"
                         >
                             <Plus size={16} aria-hidden="true" />
-                            New project
+                            {t('common.new_project')}
                         </Link>}
                         <Dropdown>
                             <Dropdown.Trigger>
                                 <button
                                     type="button"
                                     className="inline-flex items-center gap-2 rounded-xl p-1.5 pr-2.5 transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
-                                    aria-label="Open account menu"
+                                    aria-label={t('common.open_account_menu')}
                                 >
                                     <span className="flex size-8 items-center justify-center rounded-full bg-sand/60 text-xs font-bold text-ink">
                                         {initials || <UserRound size={15} />}
@@ -241,16 +248,16 @@ export default function AuthenticatedLayout({
                                     />
                                 </button>
                             </Dropdown.Trigger>
-                            <Dropdown.Content contentClasses="bg-white py-1">
+                            <Dropdown.Content contentClasses="bg-surface py-1">
                                 <Dropdown.Link href={route('profile.edit')}>
-                                    Profile settings
+                                    {t('common.profile_settings')}
                                 </Dropdown.Link>
                                 <Dropdown.Link
                                     href={route('logout')}
                                     method="post"
                                     as="button"
                                 >
-                                    Sign out
+                                    {t('common.sign_out')}
                                 </Dropdown.Link>
                             </Dropdown.Content>
                         </Dropdown>
@@ -264,8 +271,8 @@ export default function AuthenticatedLayout({
                         className="inline-flex items-center justify-center rounded-xl p-2 text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage sm:hidden"
                         aria-label={
                             showingNavigationDropdown
-                                ? 'Close navigation'
-                                : 'Open navigation'
+                                ? t('common.close_navigation')
+                                : t('common.open_navigation')
                         }
                         aria-expanded={showingNavigationDropdown}
                     >
@@ -276,22 +283,27 @@ export default function AuthenticatedLayout({
                         )}
                     </button>
 
-                    <div className="shrink-0">
+                    <div className="hidden items-center gap-1 sm:flex">
+                        <LocaleSwitcher />
+                        <ThemeToggle />
                         <NotificationBell />
                     </div>
                 </div>
 
                 {showingNavigationDropdown && (
-                    <div className="border-t border-border bg-white px-4 py-4 sm:hidden">
+                    <div className="border-t border-border bg-surface px-4 py-4 sm:hidden">
                         <div className="mb-4 flex items-center justify-between gap-3">
                             <span className="text-sm font-semibold text-ink">
-                                {currentWorkspace?.name ?? 'Your workspace'}
+                                {currentWorkspace?.name ??
+                                    t('common.your_workspace')}
                             </span>
                             <span className="inline-flex items-center gap-2 text-xs text-ink-muted">
                                 <span
                                     className={`size-2 rounded-full ${realtimeConnected ? 'animate-pulse bg-sage' : 'bg-sand'}`}
                                 />
-                                {realtimeConnected ? 'Live' : 'Offline'}
+                                {realtimeConnected
+                                    ? t('common.live')
+                                    : t('common.offline')}
                             </span>
                         </div>
                         <div className="grid gap-1">
@@ -299,19 +311,19 @@ export default function AuthenticatedLayout({
                                 href={route('dashboard')}
                                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-sage/15"
                             >
-                                Workspace overview
+                                {t('common.overview')}
                             </Link>
                             {canManageProjects && <Link
                                 href={`${route('dashboard')}#new-project`}
                                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-sage/15"
                             >
-                                New project
+                                {t('common.new_project')}
                             </Link>}
                             <Link
                                 href={route('profile.edit')}
                                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-sand/15"
                             >
-                                Profile settings
+                                {t('common.profile_settings')}
                             </Link>
                             <Link
                                 href={route('logout')}
@@ -319,15 +331,20 @@ export default function AuthenticatedLayout({
                                 as="button"
                                 className="rounded-xl px-3 py-2.5 text-start text-sm font-medium text-ink-muted hover:bg-sand/15 hover:text-ink-body"
                             >
-                                Sign out
+                                {t('common.sign_out')}
                             </Link>
+                            <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
+                                <LocaleSwitcher />
+                                <ThemeToggle />
+                                <NotificationBell />
+                            </div>
                         </div>
                     </div>
                 )}
             </nav>
 
             {header && (
-                <header className="border-b border-border bg-white/70">
+                <header className="border-b border-border bg-surface/70">
                     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
                         {header}
                     </div>

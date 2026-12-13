@@ -94,10 +94,7 @@ const Content = ({
                     onClick={() => setOpen(false)}
                 >
                     <div
-                        className={
-                            `rounded-xl ring-1 ring-black/5 ` +
-                            contentClasses
-                        }
+                        className={`rounded-xl ring-1 ring-ink/5 ${contentClasses}`}
                     >
                         {children}
                     </div>

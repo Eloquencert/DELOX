@@ -1,4 +1,5 @@
 import { BoardTask } from '@/types/delox';
+import { useTranslation } from '@/lib/i18n';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { CalendarDays, MessageSquare } from 'lucide-react';
@@ -23,6 +24,7 @@ export default function TaskCard({
     canDrag,
     onOpen,
 }: TaskCardProps) {
+    const { t, formatDate } = useTranslation();
     const {
         attributes,
         listeners,
@@ -47,12 +49,15 @@ export default function TaskCard({
             onClick={() => onOpen(task)}
             {...attributes}
             {...listeners}
-            className={`w-full rounded-xl border border-border-subtle bg-white p-3.5 text-left shadow-[0_1px_4px_rgba(31,36,33,0.03)] transition-all hover:border-sage hover:shadow-[0_4px_12px_rgba(31,36,33,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${
+            className={`w-full cursor-grab rounded-xl border border-border-subtle bg-surface p-3.5 text-left shadow-[0_1px_4px_rgba(31,36,33,0.03)] transition-all hover:border-sage hover:shadow-[0_4px_12px_rgba(31,36,33,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage active:cursor-grabbing ${
                 isDragging
-                    ? 'rotate-[1deg] opacity-95 ring-2 ring-sage shadow-xl'
+                    ? 'cursor-grabbing rotate-[1deg] opacity-95 ring-2 ring-sage shadow-xl'
                     : ''
             }`}
-            aria-label={`Open ${projectKey}-${task.number}: ${task.title}`}
+            aria-label={t('board.open_task', {
+                task: `${projectKey}-${task.number}`,
+                title: task.title,
+            })}
         >
             <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
@@ -61,7 +66,7 @@ export default function TaskCard({
                 <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize tracking-wide ${priorityStyles[task.priority]}`}
                 >
-                    {task.priority}
+                    {t(`board.priority_${task.priority}`)}
                 </span>
             </div>
             <p className="text-sm font-medium leading-5 text-ink">
@@ -72,7 +77,7 @@ export default function TaskCard({
                     {task.due_date && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-1 tabular-nums">
                             <CalendarDays size={13} aria-hidden="true" />
-                            {task.due_date}
+                            {formatDate(task.due_date)}
                         </span>
                     )}
                     {task.comments.length > 0 && (

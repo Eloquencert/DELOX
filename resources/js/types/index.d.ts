@@ -7,6 +7,8 @@ export type PageProps<
         user: User;
         workspaces: WorkspaceOption[];
     };
+    locale: 'en' | 'uk';
+    translations: Record<string, unknown>;
     flash: {
         success?: string;
     };

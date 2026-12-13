@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectBoardController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMemberController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::patch('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/', function () {
     if (auth()->check()) {

@@ -1,9 +1,11 @@
 import PrimaryButton from '@/Components/PrimaryButton';
 import GuestLayout from '@/Layouts/GuestLayout';
+import { useTranslation } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 export default function VerifyEmail({ status }: { status?: string }) {
+    const { t } = useTranslation();
     const { post, processing } = useForm({});
 
     const submit: FormEventHandler = (e) => {
@@ -14,31 +16,27 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
     return (
         <GuestLayout>
-            <Head title="Email Verification" />
+            <Head title={t('auth.verify_title')} />
 
             <div className="mb-6">
                 <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                    Check your inbox
+                    {t('auth.verify_heading')}
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    Thanks for signing up! Before getting started, could you
-                    verify your email address by clicking on the link we just
-                    emailed to you? If you didn&apos;t receive the email, we
-                    will gladly send you another.
+                    {t('auth.verify_description')}
                 </p>
             </div>
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 rounded-xl bg-sage/20 px-4 py-3 text-sm font-medium text-[#25443c]">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                    {t('auth.verify_sent')}
                 </div>
             )}
 
             <form onSubmit={submit}>
                 <div className="mt-4 flex items-center justify-between">
                     <PrimaryButton disabled={processing}>
-                        Resend Verification Email
+                        {t('auth.resend_verification')}
                     </PrimaryButton>
 
                     <Link
@@ -47,7 +45,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                         as="button"
                         className="rounded-lg text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
                     >
-                        Log Out
+                        {t('auth.log_out')}
                     </Link>
                 </div>
             </form>

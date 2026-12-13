@@ -2,10 +2,12 @@ import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
+import { useTranslation } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 export default function ForgotPassword({ status }: { status?: string }) {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({
         email: '',
     });
@@ -18,15 +20,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
     return (
         <GuestLayout>
-            <Head title="Forgot Password" />
+            <Head title={t('auth.forgot_title')} />
 
             <div className="mb-6">
                 <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                    Forgot your password?
+                    {t('auth.forgot_heading')}
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    No problem. Enter your email address and we will send you a
-                    link to choose a new password.
+                    {t('auth.forgot_description')}
                 </p>
             </div>
 
@@ -41,7 +42,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     htmlFor="email"
                     className="mb-1.5 block text-sm font-semibold text-ink-body"
                 >
-                    Email address
+                    {t('auth.email_address')}
                 </label>
                 <TextInput
                     id="email"
@@ -57,7 +58,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="mt-4 flex items-center justify-end">
                     <PrimaryButton className="ms-4" disabled={processing}>
-                        Email Password Reset Link
+                        {t('auth.send_reset_link')}
                     </PrimaryButton>
                 </div>
             </form>
@@ -67,7 +68,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     href={route('login')}
                     className="text-sm font-semibold text-ink-body underline decoration-sand decoration-2 underline-offset-4 hover:text-ink"
                 >
-                    Back to sign in
+                    {t('auth.back_to_sign_in')}
                 </Link>
             </div>
         </GuestLayout>

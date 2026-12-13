@@ -1,4 +1,5 @@
 import TaskCard from '@/Components/TaskCard';
+import { useTranslation } from '@/lib/i18n';
 import { useBoardStore } from '@/stores/useBoardStore';
 import { BoardColumn as BoardColumnType, BoardTask } from '@/types/delox';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -22,6 +23,7 @@ export default function BoardColumn({
     canManage,
     onOpenTask,
 }: BoardColumnProps) {
+    const { t } = useTranslation();
     const addTask = useBoardStore((state) => state.addTask);
     const removeColumn = useBoardStore((state) => state.removeColumn);
     const setError = useBoardStore((state) => state.setError);
@@ -66,8 +68,9 @@ export default function BoardColumn({
         } catch (error: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(error)
-                    ? error.response?.data?.message ?? 'Could not create the task.'
-                    : 'Could not create the task.',
+                    ? error.response?.data?.message ??
+                      t('board.create_task_error')
+                    : t('board.create_task_error'),
             );
         } finally {
             setCreating(false);
@@ -75,7 +78,11 @@ export default function BoardColumn({
     };
 
     const deleteColumn = async () => {
-        if (!window.confirm(`Delete "${column.name}" and all tasks in it?`)) {
+        if (
+            !window.confirm(
+                t('board.delete_column_confirm', { name: column.name }),
+            )
+        ) {
             return;
         }
 
@@ -87,8 +94,9 @@ export default function BoardColumn({
         } catch (error: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(error)
-                    ? error.response?.data?.message ?? 'Could not delete the column.'
-                    : 'Could not delete the column.',
+                    ? error.response?.data?.message ??
+                      t('board.delete_column')
+                    : t('board.delete_column'),
             );
         }
     };
@@ -115,7 +123,9 @@ export default function BoardColumn({
                         <button
                             type="button"
                             className="cursor-grab rounded-lg p-1 text-ink-muted/60 transition hover:bg-sand/20 hover:text-ink-body active:cursor-grabbing"
-                            aria-label={`Reorder ${column.name}`}
+                            aria-label={t('board.reorder_column', {
+                                name: column.name,
+                            })}
                             {...attributes}
                             {...listeners}
                         >
@@ -134,7 +144,9 @@ export default function BoardColumn({
                         type="button"
                         onClick={deleteColumn}
                         className="rounded-lg p-1.5 text-ink-muted/60 transition hover:bg-[#c96a50]/10 hover:text-[#9f4633]"
-                        aria-label={`Delete ${column.name} column`}
+                        aria-label={t('board.delete_column', {
+                            name: column.name,
+                        })}
                     >
                         <Trash2 size={14} aria-hidden="true" />
                     </button>
@@ -164,18 +176,18 @@ export default function BoardColumn({
                     className="flex items-center gap-2 border-t border-border-subtle p-2.5"
                 >
                     <input
-                        aria-label={`New task in ${column.name}`}
+                        aria-label={t('board.create_task')}
                         value={title}
                         onChange={(event) => setTitle(event.target.value)}
-                        placeholder="Add a task..."
+                        placeholder={t('board.add_task_placeholder')}
                         maxLength={255}
-                        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-ink-body placeholder:text-ink-muted/70 focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-ink-body placeholder:text-ink-muted/70 focus:outline-none focus:ring-1 focus:ring-sage/40"
                     />
                     <button
                         type="submit"
                         disabled={creating || title.trim().length === 0}
-                        className="flex size-10 items-center justify-center rounded-xl text-ink-muted transition hover:bg-white hover:text-ink disabled:opacity-40"
-                        aria-label="Create task"
+                        className="flex size-10 items-center justify-center rounded-xl text-ink-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
+                        aria-label={t('board.create_task')}
                     >
                         <Plus size={16} aria-hidden="true" />
                     </button>

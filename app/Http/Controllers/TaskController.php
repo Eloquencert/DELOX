@@ -47,6 +47,11 @@ class TaskController extends Controller
             'task.created',
             "Created {$project->key}-{$task->number}: {$task->title}.",
             $task,
+            translationKey: 'activity.task_created',
+            translationReplacements: [
+                'task' => "{$project->key}-{$task->number}",
+                'title' => $task->title,
+            ],
         );
 
         if ($task->assignee !== null && $task->assignee_id !== $user->getKey()) {
@@ -121,6 +126,17 @@ class TaskController extends Controller
                 "Updated {$taskCode}: ".implode(', ', $labels).'.',
                 $task,
                 ['fields' => $changedFields],
+                'activity.task_updated',
+                [
+                    'task' => $taskCode,
+                    'fields' => implode(
+                        ', ',
+                        array_map(
+                            fn (string $field): string => __("activity.fields.$field"),
+                            $changedFields,
+                        ),
+                    ),
+                ],
             );
         }
 
@@ -186,6 +202,12 @@ class TaskController extends Controller
                 "Moved {$taskCode} from {$previousColumnName} to {$destinationColumn->name}.",
                 $task,
                 ['from' => $previousColumnName, 'to' => $destinationColumn->name],
+                'activity.task_moved',
+                [
+                    'task' => $taskCode,
+                    'from' => $previousColumnName,
+                    'to' => $destinationColumn->name,
+                ],
             );
         }
 
@@ -214,6 +236,11 @@ class TaskController extends Controller
             'task.deleted',
             "Deleted {$taskCode}: {$task->title}.",
             $task,
+            translationKey: 'activity.task_deleted',
+            translationReplacements: [
+                'task' => $taskCode,
+                'title' => $task->title,
+            ],
         );
 
         $task->delete();

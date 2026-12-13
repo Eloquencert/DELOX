@@ -39,6 +39,8 @@ class ColumnController extends Controller
             $project,
             'column.created',
             "Created column \"{$column->name}\".",
+            translationKey: 'activity.column_created',
+            translationReplacements: ['name' => $column->name],
         );
 
         broadcast(new ColumnCreated($column))->toOthers();
@@ -87,6 +89,8 @@ class ColumnController extends Controller
                 $column->project,
                 'column.reordered',
                 "Reordered column \"{$column->name}\".",
+                translationKey: 'activity.column_reordered',
+                translationReplacements: ['name' => $column->name],
             );
         }
 
@@ -114,6 +118,8 @@ class ColumnController extends Controller
             'column.deleted',
             "Deleted column \"{$column->name}\".",
             properties: ['task_count' => $column->tasks()->count()],
+            translationKey: 'activity.column_deleted',
+            translationReplacements: ['name' => $column->name],
         );
 
         $column->delete();

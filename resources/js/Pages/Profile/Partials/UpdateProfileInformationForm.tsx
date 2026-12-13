@@ -2,6 +2,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import { useTranslation } from '@/lib/i18n';
 import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
@@ -15,6 +16,7 @@ export default function UpdateProfileInformation({
     status?: string;
     className?: string;
 }) {
+    const { t } = useTranslation();
     const user = usePage().props.auth.user;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
@@ -33,17 +35,17 @@ export default function UpdateProfileInformation({
         <section className={className}>
             <header>
                 <h2 className="text-lg font-semibold text-ink">
-                    Profile Information
+                    {t('profile.information_heading')}
                 </h2>
 
                 <p className="mt-1 text-sm text-ink-muted">
-                    Update your account's profile information and email address.
+                    {t('profile.information_description')}
                 </p>
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div>
-                    <InputLabel htmlFor="name" value="Name" />
+                    <InputLabel htmlFor="name" value={t('common.name')} />
 
                     <TextInput
                         id="name"
@@ -59,7 +61,7 @@ export default function UpdateProfileInformation({
                 </div>
 
                 <div>
-                    <InputLabel htmlFor="email" value="Email" />
+                    <InputLabel htmlFor="email" value={t('common.email')} />
 
                     <TextInput
                         id="email"
@@ -77,28 +79,29 @@ export default function UpdateProfileInformation({
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <div>
                         <p className="mt-2 text-sm text-ink-body">
-                            Your email address is unverified.
+                            {t('profile.unverified')}
                             <Link
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
                                 className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
                             >
-                                Click here to re-send the verification email.
+                                {t('profile.resend_verification')}
                             </Link>
                         </p>
 
                         {status === 'verification-link-sent' && (
                             <div className="mt-2 text-sm font-medium text-[#41675d]">
-                                A new verification link has been sent to your
-                                email address.
+                                {t('profile.verification_sent')}
                             </div>
                         )}
                     </div>
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                    <PrimaryButton disabled={processing}>
+                        {t('common.save')}
+                    </PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}
@@ -108,7 +111,7 @@ export default function UpdateProfileInformation({
                         leaveTo="opacity-0"
                     >
                         <p                         className="text-sm text-ink-muted">
-                            Saved.
+                            {t('common.saved')}
                         </p>
                     </Transition>
                 </div>

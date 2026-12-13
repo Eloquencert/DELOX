@@ -2,6 +2,7 @@ import ActivityFeed from '@/Components/ActivityFeed';
 import BoardColumn from '@/Components/BoardColumn';
 import TaskDetailDrawer from '@/Components/TaskDetailDrawer';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { useTranslation } from '@/lib/i18n';
 import { useBoardStore } from '@/stores/useBoardStore';
 import {
     BoardColumn as BoardColumnType,
@@ -72,6 +73,7 @@ export default function Board({
     members,
     canManageProjects,
 }: BoardPageProps) {
+    const { t } = useTranslation();
     const boardColumns = useBoardStore((state) => state.columns);
     const activeTaskId = useBoardStore((state) => state.activeTaskId);
     const error = useBoardStore((state) => state.error);
@@ -206,7 +208,7 @@ export default function Board({
         allTasks.find((task) => task.id === activeTaskId) ?? null;
     const selectedColumnName =
         boardColumns.find((column) => column.id === selectedTask?.column_id)
-            ?.name ?? 'Unknown';
+            ?.name ?? t('common.unknown');
 
     const filteredColumns = useMemo(() => {
         const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -254,8 +256,9 @@ export default function Board({
         } catch (requestError: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ?? 'Could not create the column.'
-                    : 'Could not create the column.',
+                    ? requestError.response?.data?.message ??
+                      t('board.create_column_error')
+                    : t('board.create_column_error'),
             );
         } finally {
             setCreatingColumn(false);
@@ -371,7 +374,7 @@ export default function Board({
     const deleteProject = () => {
         if (
             !window.confirm(
-                `Delete "${project.name}" and all of its tasks? This cannot be undone.`,
+                t('board.delete_project_confirm', { name: project.name }),
             )
         ) {
             return;
@@ -390,7 +393,7 @@ export default function Board({
             <Head title={`${project.key} · ${project.name}`} />
 
             <main className="flex min-h-[calc(100vh-4rem)] flex-col bg-canvas">
-                <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-white/80 px-4 py-4 backdrop-blur-sm sm:px-6">
+                <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface/80 px-4 py-4 backdrop-blur-sm sm:px-6">
                     <div className="flex items-center gap-3">
                         <span className="rounded-lg bg-sand/30 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-[#5a3626]">
                             {project.key}
@@ -405,10 +408,10 @@ export default function Board({
                                 <button
                                     type="button"
                                     onClick={() => setEditingProject(true)}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
                                 >
                                     <Pencil size={15} aria-hidden="true" />
-                                    Edit project
+                                    {t('board.edit_project')}
                                 </button>
                                 <button
                                     type="button"
@@ -416,26 +419,26 @@ export default function Board({
                                     className="inline-flex items-center gap-2 rounded-xl border border-[#c96a50]/30 px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96a50]/30"
                                 >
                                     <Trash2 size={15} aria-hidden="true" />
-                                    Delete project
+                                    {t('board.delete_project')}
                                 </button>
                             </>
                         )}
                         <label htmlFor="task-search" className="sr-only">
-                            Search tasks
+                            {t('common.search_tasks')}
                         </label>
                         <input
                             id="task-search"
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search tasks..."
-                            className="w-44 rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                            placeholder={t('common.search_tasks_placeholder')}
+                            className="w-44 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                         />
                         <div
                             id="priority-filter"
                             role="group"
-                            aria-label="Filter by priority"
-                            className="flex items-center gap-1 rounded-xl border border-border bg-white p-1"
+                            aria-label={t('common.filter_priority')}
+                            className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1"
                         >
                             {(
                                 [
@@ -464,14 +467,14 @@ export default function Board({
                                             }`}
                                     >
                                         {priority === 'all'
-                                            ? 'All'
-                                            : priority}
+                                            ? t('common.all')
+                                            : t(`board.priority_${priority}`)}
                                     </button>
                                 );
                             })}
                         </div>
                         <label htmlFor="assignee-filter" className="sr-only">
-                            Filter by assignee
+                            {t('common.filter_assignee')}
                         </label>
                         <select
                             id="assignee-filter"
@@ -479,15 +482,19 @@ export default function Board({
                             onChange={(event) =>
                                 setAssigneeFilter(event.target.value)
                             }
-                            className="max-w-40 rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                            className="max-w-40 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                         >
-                            <option value="all">All assignees</option>
+                            <option value="all">
+                                {t('common.all_assignees')}
+                            </option>
                             {members.map((member) => (
                                 <option key={member.id} value={member.id}>
                                     {member.name}
                                 </option>
                             ))}
-                            <option value="unassigned">Unassigned</option>
+                            <option value="unassigned">
+                                {t('common.unassigned')}
+                            </option>
                         </select>
                     </div>
                 </header>
@@ -503,7 +510,7 @@ export default function Board({
                             onClick={clearError}
                             className="font-medium underline"
                         >
-                            Dismiss
+                            {t('common.dismiss')}
                         </button>
                     </div>
                 )}
@@ -511,16 +518,16 @@ export default function Board({
                 <div className="flex flex-1 flex-col gap-3 overflow-hidden p-4 sm:p-6">
                     <div className="flex items-center justify-between gap-4">
                         <p className="text-xs text-ink-muted">
-                            Keep work moving, together.
+                            {t('board.keep_moving')}
                         </p>
                         <div className="flex items-center gap-2">
                             <button
                                 type="button"
                                 onClick={openActivityFeed}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2.5 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
                             >
                                 <History size={15} aria-hidden="true" />
-                                Activity
+                                {t('common.activity')}
                             </button>
                             {canManageProjects && (
                                 <form
@@ -531,7 +538,7 @@ export default function Board({
                                     htmlFor="new-column-name"
                                     className="sr-only"
                                 >
-                                    New column name
+                                    {t('board.new_column')}
                                 </label>
                                 <input
                                     id="new-column-name"
@@ -539,9 +546,9 @@ export default function Board({
                                     onChange={(event) =>
                                         setNewColumnName(event.target.value)
                                     }
-                                    placeholder="New column"
+                                    placeholder={t('board.new_column')}
                                     maxLength={100}
-                                    className="w-36 rounded-xl border border-[#dcd9d3] bg-white text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    className="w-36 rounded-xl border border-border-subtle bg-surface text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                                 <button
                                     type="submit"
@@ -551,7 +558,7 @@ export default function Board({
                                     className="inline-flex items-center gap-2 rounded-xl bg-sage px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     <span aria-hidden="true">+</span>
-                                    Add Column
+                                    {t('board.add_column')}
                                 </button>
                                 </form>
                             )}
@@ -583,8 +590,8 @@ export default function Board({
                                     />
                                 ))}
                                 {boardColumns.length === 0 && (
-                                    <p className="rounded-2xl border border-dashed border-sage/60 bg-white/60 p-6 text-sm text-ink-muted">
-                                        This project has no columns yet.
+                                    <p className="rounded-2xl border border-dashed border-sage/60 bg-surface/60 p-6 text-sm text-ink-muted">
+                                        {t('board.no_columns')}
                                     </p>
                                 )}
                             </div>
@@ -630,7 +637,7 @@ export default function Board({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="edit-project-title"
-                        className="w-full max-w-lg rounded-2xl border border-border bg-white p-6 shadow-2xl"
+                        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl"
                     >
                         <header className="mb-5 flex items-start justify-between gap-4">
                             <div>
@@ -638,24 +645,24 @@ export default function Board({
                                     id="edit-project-title"
                                     className="text-lg font-semibold text-ink"
                                 >
-                                    Edit project
+                                    {t('board.project_edit_title')}
                                 </h2>
                                 <p className="mt-1 text-sm text-ink-muted">
-                                    Update the name, key, or description.
+                                    {t('board.project_edit_description')}
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setEditingProject(false)}
                                 className="rounded-lg p-2 text-ink-muted transition hover:bg-surface-subtle hover:text-ink"
-                                aria-label="Close project editor"
+                                aria-label={t('common.close')}
                             >
                                 <X size={18} aria-hidden="true" />
                             </button>
                         </header>
                         <form onSubmit={saveProject} className="space-y-4">
                             <label className="block text-sm font-semibold text-ink-body">
-                                Name
+                                {t('common.name')}
                                 <input
                                     value={projectForm.data.name}
                                     onChange={(event) =>
@@ -663,7 +670,7 @@ export default function Board({
                                     }
                                     maxLength={255}
                                     required
-                                    className="mt-1.5 w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                                 {projectForm.errors.name && (
                                     <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
@@ -672,7 +679,7 @@ export default function Board({
                                 )}
                             </label>
                             <label className="block text-sm font-semibold text-ink-body">
-                                Key
+                                {t('common.key')}
                                 <input
                                     value={projectForm.data.key}
                                     onChange={(event) =>
@@ -683,7 +690,7 @@ export default function Board({
                                     }
                                     maxLength={6}
                                     required
-                                    className="mt-1.5 w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] font-mono uppercase tabular-nums text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle font-mono uppercase tabular-nums text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                                 {projectForm.errors.key && (
                                     <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
@@ -692,7 +699,7 @@ export default function Board({
                                 )}
                             </label>
                             <label className="block text-sm font-semibold text-ink-body">
-                                Description
+                                {t('common.description')}
                                 <textarea
                                     value={projectForm.data.description}
                                     onChange={(event) =>
@@ -700,7 +707,7 @@ export default function Board({
                                     }
                                     rows={3}
                                     maxLength={10000}
-                                    className="mt-1.5 w-full rounded-xl border border-[#dcd9d3] bg-[#faf9f7] text-sm text-ink-body focus:border-[#d3cec5] focus:outline-none focus:ring-1 focus:ring-[#e8e4de]"
+                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
                                 />
                                 {projectForm.errors.description && (
                                     <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
@@ -714,14 +721,16 @@ export default function Board({
                                     onClick={() => setEditingProject(false)}
                                     className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body transition hover:bg-surface-subtle"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={projectForm.processing}
                                     className="rounded-xl bg-sage px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {projectForm.processing ? 'Saving...' : 'Save changes'}
+                                    {projectForm.processing
+                                        ? t('common.saving')
+                                        : t('board.save_changes')}
                                 </button>
                             </footer>
                         </form>

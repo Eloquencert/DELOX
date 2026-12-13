@@ -4,6 +4,7 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
+import { useTranslation } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -14,6 +15,7 @@ export default function Login({
     status?: string;
     canResetPassword: boolean;
 }) {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -30,14 +32,14 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title={t('auth.login_title')} />
 
             <div className="mb-7">
                 <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                    Welcome back
+                    {t('auth.welcome_back')}
                 </h1>
                 <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    Sign in to pick up where your team left off.
+                    {t('auth.login_description')}
                 </p>
             </div>
 
@@ -49,7 +51,7 @@ export default function Login({
 
             <form onSubmit={submit}>
                 <div>
-                    <InputLabel htmlFor="email" value="Email" />
+                    <InputLabel htmlFor="email" value={t('common.email')} />
 
                     <TextInput
                         id="email"
@@ -66,7 +68,10 @@ export default function Login({
                 </div>
 
                 <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
+                    <InputLabel
+                        htmlFor="password"
+                        value={t('common.password')}
+                    />
 
                     <TextInput
                         id="password"
@@ -94,7 +99,7 @@ export default function Login({
                             }
                         />
                         <span className="ms-2 text-sm text-ink-body">
-                            Remember me
+                            {t('auth.remember_me')}
                         </span>
                     </label>
                 </div>
@@ -105,12 +110,12 @@ export default function Login({
                             href={route('password.request')}
                             className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
                         >
-                            Forgot your password?
+                            {t('auth.forgot_password')}
                         </Link>
                     )}
 
                     <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
+                        {t('auth.login_title')}
                     </PrimaryButton>
                 </div>
             </form>

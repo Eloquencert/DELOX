@@ -45,6 +45,16 @@ class ProjectController extends Controller
                 'project.updated',
                 'Updated project details: '.implode(', ', $changedFields).'.',
                 properties: ['fields' => $changedFields],
+                translationKey: 'activity.project_updated',
+                translationReplacements: [
+                    'fields' => implode(
+                        ', ',
+                        array_map(
+                            fn (string $field): string => __("activity.fields.$field"),
+                            $changedFields,
+                        ),
+                    ),
+                ],
             );
         }
 
@@ -91,6 +101,8 @@ class ProjectController extends Controller
             $project,
             'project.created',
             "Created project {$project->name}.",
+            translationKey: 'activity.project_created',
+            translationReplacements: ['name' => $project->name],
         );
 
         return to_route('projects.board', $project);

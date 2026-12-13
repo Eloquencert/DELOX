@@ -1,6 +1,7 @@
 import Dropdown from '@/Components/Dropdown';
 import { AppNotification } from '@/types/delox';
 import { PageProps } from '@/types';
+import { useTranslation } from '@/lib/i18n';
 import { router, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck } from 'lucide-react';
 
@@ -10,6 +11,7 @@ type NotificationPageProps = PageProps<{
 }>;
 
 export default function NotificationBell() {
+    const { t, formatDateTime } = useTranslation();
     const { notifications, unreadNotificationsCount } =
         usePage<NotificationPageProps>().props;
 
@@ -37,7 +39,7 @@ export default function NotificationBell() {
             <Dropdown.Trigger>
                 <button
                     type="button"
-                    aria-label={`Notifications, ${unreadNotificationsCount} unread`}
+                    aria-label={`${t('common.notifications')}, ${t('common.unread', { count: unreadNotificationsCount })}`}
                     aria-haspopup="true"
                     className="relative inline-flex size-10 items-center justify-center rounded-xl text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
                 >
@@ -53,15 +55,17 @@ export default function NotificationBell() {
             </Dropdown.Trigger>
             <Dropdown.Content
                 width="notification"
-                contentClasses="overflow-hidden bg-white"
+                contentClasses="overflow-hidden bg-surface"
             >
                 <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                     <div>
                         <h2 className="text-sm font-semibold text-ink">
-                            Notifications
+                            {t('common.notifications')}
                         </h2>
                         <p className="text-xs text-ink-muted">
-                            {unreadNotificationsCount} unread
+                            {t('common.unread', {
+                                count: unreadNotificationsCount,
+                            })}
                         </p>
                     </div>
                     <button
@@ -73,13 +77,13 @@ export default function NotificationBell() {
                         className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-ink-muted transition hover:bg-sage/15 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <CheckCheck size={14} aria-hidden="true" />
-                        Mark all read
+                        {t('common.mark_all_read')}
                     </button>
                 </div>
                 <div className="max-h-96 overflow-y-auto">
                     {notifications.length === 0 ? (
                         <p className="px-4 py-8 text-center text-sm text-ink-muted">
-                            You are all caught up.
+                            {t('common.caught_up')}
                         </p>
                     ) : (
                         notifications.map((notification) => (
@@ -89,7 +93,7 @@ export default function NotificationBell() {
                                 onClick={() => openNotification(notification)}
                                 className={`flex w-full items-start gap-3 border-b border-border/70 px-4 py-3 text-left transition last:border-b-0 hover:bg-sand/15 focus-visible:bg-sage/10 focus-visible:outline-none ${
                                     notification.read_at
-                                        ? 'bg-white'
+                                        ? 'bg-surface'
                                         : 'bg-sage/5'
                                 }`}
                             >
@@ -109,9 +113,9 @@ export default function NotificationBell() {
                                         dateTime={notification.created_at}
                                         className="mt-1 block text-xs text-ink-muted"
                                     >
-                                        {new Date(
+                                        {formatDateTime(
                                             notification.created_at,
-                                        ).toLocaleString()}
+                                        )}
                                     </time>
                                 </span>
                             </button>
