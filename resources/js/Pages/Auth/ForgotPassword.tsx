@@ -49,6 +49,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     type="email"
                     name="email"
                     value={data.email}
+                    placeholder={t('common.email_placeholder')}
                     className="mt-1 block w-full"
                     isFocused={true}
                     onChange={(e) => setData('email', e.target.value)}
@@ -56,8 +57,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <InputError message={errors.email} className="mt-2" />
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5">
+                    <PrimaryButton className="w-full" disabled={processing}>
                         {t('auth.send_reset_link')}
                     </PrimaryButton>
                 </div>

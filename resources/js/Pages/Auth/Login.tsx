@@ -6,7 +6,8 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { useTranslation } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 export default function Login({
     status,
@@ -16,6 +17,7 @@ export default function Login({
     canResetPassword: boolean;
 }) {
     const { t } = useTranslation();
+    const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -58,6 +60,7 @@ export default function Login({
                         type="email"
                         name="email"
                         value={data.email}
+                        placeholder={t('common.email_placeholder')}
                         className="mt-1 block w-full"
                         autoComplete="username"
                         isFocused={true}
@@ -73,20 +76,43 @@ export default function Login({
                         value={t('common.password')}
                     />
 
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
-                        onChange={(e) => setData('password', e.target.value)}
-                    />
+                    <div className="relative mt-1">
+                        <TextInput
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            name="password"
+                            value={data.password}
+                            placeholder={t('common.password_placeholder')}
+                            className="block w-full pr-11"
+                            autoComplete="current-password"
+                            onChange={(e) =>
+                                setData('password', e.target.value)
+                            }
+                        />
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setShowPassword((visible) => !visible)
+                            }
+                            className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted hover:text-ink"
+                            aria-label={t(
+                                showPassword
+                                    ? 'common.hide_password'
+                                    : 'common.show_password',
+                            )}
+                        >
+                            {showPassword ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                            ) : (
+                                <Eye size={17} aria-hidden="true" />
+                            )}
+                        </button>
+                    </div>
 
                     <InputError message={errors.password} className="mt-2" />
                 </div>
 
-                <div className="mt-4 block">
+                <div className="mt-4 flex items-center justify-between">
                     <label className="flex items-center">
                         <Checkbox
                             name="remember"
@@ -102,22 +128,30 @@ export default function Login({
                             {t('auth.remember_me')}
                         </span>
                     </label>
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
                     {canResetPassword && (
                         <Link
                             href={route('password.request')}
-                            className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
+                            className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2"
                         >
                             {t('auth.forgot_password')}
                         </Link>
                     )}
+                </div>
 
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5">
+                    <PrimaryButton className="w-full" disabled={processing}>
                         {t('auth.login_title')}
                     </PrimaryButton>
                 </div>
+                <p className="mt-5 text-center text-sm text-ink-muted">
+                    {t('auth.no_account')}{' '}
+                    <Link
+                        href={route('register')}
+                        className="font-semibold text-[#557c70] hover:text-ink"
+                    >
+                        {t('auth.sign_up')}
+                    </Link>
+                </p>
             </form>
         </GuestLayout>
     );

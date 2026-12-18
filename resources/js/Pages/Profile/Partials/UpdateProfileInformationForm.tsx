@@ -51,6 +51,7 @@ export default function UpdateProfileInformation({
                         id="name"
                         className="mt-1 block w-full"
                         value={data.name}
+                        placeholder={t('common.name_placeholder')}
                         onChange={(e) => setData('name', e.target.value)}
                         required
                         isFocused
@@ -66,8 +67,9 @@ export default function UpdateProfileInformation({
                     <TextInput
                         id="email"
                         type="email"
-                        className="mt-1 block w-full"
+                        className="mt-1 block w-full !bg-[var(--bg-surface)] dark:!bg-surface-subtle"
                         value={data.email}
+                        placeholder={t('common.email_placeholder')}
                         onChange={(e) => setData('email', e.target.value)}
                         required
                         autoComplete="username"
@@ -84,7 +86,7 @@ export default function UpdateProfileInformation({
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
-                                className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
+                                className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2"
                             >
                                 {t('profile.resend_verification')}
                             </Link>
@@ -99,8 +101,11 @@ export default function UpdateProfileInformation({
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>
-                        {t('common.save')}
+                    <PrimaryButton
+                        disabled={processing}
+                        className="delox-brutal-interactive rounded-none border-2 border-[var(--border-color)]"
+                    >
+                        SAVE CHANGES
                     </PrimaryButton>
 
                     <Transition

@@ -49,13 +49,14 @@ export default function CreateWorkspaceModal({
                     {t('dashboard.workspace_name')}
                     <input
                         value={form.data.name}
+                        placeholder={t('dashboard.workspace_name')}
                         onChange={(event) =>
                             form.setData('name', event.target.value)
                         }
                         maxLength={255}
                         required
                         autoFocus
-                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                     />
                     {form.errors.name && (
                         <span
@@ -79,7 +80,7 @@ export default function CreateWorkspaceModal({
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span aria-hidden="true">+</span>
                         {form.processing

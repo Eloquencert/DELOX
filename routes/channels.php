@@ -15,3 +15,19 @@ Broadcast::channel('project.{projectId}', function ($user, int $projectId): bool
         ->whereHas('workspace.users', fn ($query) => $query->whereKey($user->getKey()))
         ->exists();
 });
+
+Broadcast::channel('presence-project.{projectId}', function ($user, int $projectId): array|bool {
+    $project = Project::query()
+        ->whereKey($projectId)
+        ->whereHas('workspace.users', fn ($query) => $query->whereKey($user->getKey()))
+        ->first();
+
+    if (! $project) {
+        return false;
+    }
+
+    return [
+        'id' => $user->getKey(),
+        'name' => $user->name,
+    ];
+});

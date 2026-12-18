@@ -5,10 +5,14 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { useTranslation } from '@/lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 export default function Register() {
     const { t } = useTranslation();
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordConfirmation, setShowPasswordConfirmation] =
+        useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
@@ -45,6 +49,7 @@ export default function Register() {
                         id="name"
                         name="name"
                         value={data.name}
+                        placeholder={t('common.name_placeholder')}
                         className="mt-1 block w-full"
                         autoComplete="name"
                         isFocused={true}
@@ -63,6 +68,7 @@ export default function Register() {
                         type="email"
                         name="email"
                         value={data.email}
+                        placeholder={t('common.email_placeholder')}
                         className="mt-1 block w-full"
                         autoComplete="username"
                         onChange={(e) => setData('email', e.target.value)}
@@ -78,16 +84,42 @@ export default function Register() {
                         value={t('common.password')}
                     />
 
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        onChange={(e) => setData('password', e.target.value)}
-                        required
-                    />
+                    <div className="relative mt-1">
+                        <TextInput
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            name="password"
+                            value={data.password}
+                            placeholder={t('common.password_placeholder')}
+                            className="block w-full pr-11"
+                            autoComplete="new-password"
+                            onChange={(e) =>
+                                setData('password', e.target.value)
+                            }
+                            required
+                        />
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setShowPassword((visible) => !visible)
+                            }
+                            className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted hover:text-ink"
+                            aria-label={t(
+                                showPassword
+                                    ? 'common.hide_password'
+                                    : 'common.show_password',
+                            )}
+                        >
+                            {showPassword ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                            ) : (
+                                <Eye size={17} aria-hidden="true" />
+                            )}
+                        </button>
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-muted">
+                        {t('auth.password_hint')}
+                    </p>
 
                     <InputError message={errors.password} className="mt-2" />
                 </div>
@@ -98,18 +130,48 @@ export default function Register() {
                         value={t('common.confirm_password')}
                     />
 
-                    <TextInput
-                        id="password_confirmation"
-                        type="password"
-                        name="password_confirmation"
-                        value={data.password_confirmation}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
-                        required
-                    />
+                    <div className="relative mt-1">
+                        <TextInput
+                            id="password_confirmation"
+                            type={
+                                showPasswordConfirmation
+                                    ? 'text'
+                                    : 'password'
+                            }
+                            name="password_confirmation"
+                            value={data.password_confirmation}
+                            placeholder={t('common.confirm_password_placeholder')}
+                            className="block w-full pr-11"
+                            autoComplete="new-password"
+                            onChange={(e) =>
+                                setData(
+                                    'password_confirmation',
+                                    e.target.value,
+                                )
+                            }
+                            required
+                        />
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setShowPasswordConfirmation(
+                                    (visible) => !visible,
+                                )
+                            }
+                            className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted hover:text-ink"
+                            aria-label={t(
+                                showPasswordConfirmation
+                                    ? 'common.hide_password'
+                                    : 'common.show_password',
+                            )}
+                        >
+                            {showPasswordConfirmation ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                            ) : (
+                                <Eye size={17} aria-hidden="true" />
+                            )}
+                        </button>
+                    </div>
 
                     <InputError
                         message={errors.password_confirmation}
@@ -117,18 +179,20 @@ export default function Register() {
                     />
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    <Link
-                        href={route('login')}
-                        className="rounded-md text-sm font-medium text-ink-muted underline decoration-sand decoration-2 underline-offset-4 transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-sage focus:ring-offset-2"
-                    >
-                        {t('auth.already_registered')}
-                    </Link>
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5">
+                    <PrimaryButton className="w-full" disabled={processing}>
                         {t('auth.register_title')}
                     </PrimaryButton>
                 </div>
+                <p className="mt-5 text-center text-sm text-ink-muted">
+                    {t('auth.have_account')}{' '}
+                    <Link
+                        href={route('login')}
+                        className="font-semibold text-[#557c70] hover:text-ink"
+                    >
+                        {t('auth.sign_in')}
+                    </Link>
+                </p>
             </form>
         </GuestLayout>
     );

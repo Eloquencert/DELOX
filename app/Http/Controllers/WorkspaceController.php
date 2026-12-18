@@ -76,7 +76,16 @@ class WorkspaceController extends Controller
             'workspace' => $workspace,
             'members' => $workspace->users()
                 ->orderBy('name')
-                ->get(['users.id', 'users.name', 'users.email']),
+                ->get(['users.id', 'users.name', 'users.email', 'users.avatar_path'])
+                ->map(fn (User $member): array => [
+                    'id' => $member->getKey(),
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'avatar_url' => $member->avatar_path
+                        ? asset('storage/'.$member->avatar_path)
+                        : null,
+                    'pivot' => $member->pivot?->toArray(),
+                ]),
             'canManageMembers' => Gate::forUser($request->user())->allows('manageMembers', $workspace),
         ]);
     }

@@ -33,9 +33,9 @@ export default function LocaleSwitcher() {
                     type="button"
                     onClick={() => changeLocale(option)}
                     aria-pressed={locale === option}
-                    className={`rounded-lg px-2 py-1 text-xs font-bold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${
+                    className={`rounded-lg px-2 py-1 text-xs font-bold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
                         locale === option
-                            ? 'bg-sage/30 text-ink'
+                            ? 'bg-accent-primary text-accent-text'
                             : 'text-ink-muted hover:bg-surface-subtle hover:text-ink'
                     }`}
                 >

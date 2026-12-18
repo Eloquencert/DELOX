@@ -1,5 +1,6 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import CreateProjectModal from '@/Components/CreateProjectModal';
+import CommandPalette from '@/Components/CommandPalette';
 import Dropdown from '@/Components/Dropdown';
 import LocaleSwitcher from '@/Components/LocaleSwitcher';
 import NotificationBell from '@/Components/NotificationBell';
@@ -39,6 +40,7 @@ export default function AuthenticatedLayout({
 }: PropsWithChildren<{ header?: ReactNode }>) {
     const page = usePage<ShellPageProps>();
     const { t } = useTranslation();
+    const isProfilePage = page.component === 'Profile/Edit';
     usePoll(30_000, {
         only: ['notifications', 'unreadNotificationsCount'],
     });
@@ -47,7 +49,11 @@ export default function AuthenticatedLayout({
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
         useState(false);
     const [createProjectOpen, setCreateProjectOpen] = useState(false);
+    const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [realtimeConnected, setRealtimeConnected] = useState(false);
+    const [connectionStatus, setConnectionStatus] = useState<
+        'connected' | 'reconnecting' | 'offline'
+    >('offline');
 
     const currentWorkspace =
         page.props.currentWorkspace ??
@@ -81,7 +87,15 @@ export default function AuthenticatedLayout({
         }
 
         const updateConnection = () => {
-            setRealtimeConnected(connection.state === 'connected');
+            const connected = connection.state === 'connected';
+            setRealtimeConnected(connected);
+            setConnectionStatus(
+                connected
+                    ? 'connected'
+                    : connection.state === 'disconnected'
+                      ? 'offline'
+                      : 'reconnecting',
+            );
         };
 
         connection.bind('state_change', updateConnection);
@@ -90,6 +104,18 @@ export default function AuthenticatedLayout({
         return () => {
             connection.unbind('state_change', updateConnection);
         };
+    }, []);
+
+    useEffect(() => {
+        const handleShortcut = (event: KeyboardEvent) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                setCommandPaletteOpen((open) => !open);
+            }
+        };
+
+        window.addEventListener('keydown', handleShortcut);
+        return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
 
     const initials = user.name
@@ -108,18 +134,19 @@ export default function AuthenticatedLayout({
                         <Link
                             href={route('dashboard')}
                             aria-label="delox workspace"
-                            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+                            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                         >
                             <ApplicationLogo className="h-8 w-24 sm:h-10 sm:w-32" />
                         </Link>
 
-                        <div className="hidden h-7 w-px bg-border sm:block" />
-
-                        <Dropdown>
+                        {!isProfilePage && (
+                            <>
+                                <div className="hidden h-7 w-px bg-border sm:block" />
+                                <Dropdown>
                             <Dropdown.Trigger>
                                 <button
                                     type="button"
-                                    className="inline-flex max-w-[40vw] items-center gap-2 rounded-xl border border-transparent px-2 py-2 text-sm font-semibold text-ink-body transition hover:border-sand/50 hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage sm:max-w-52 sm:px-3"
+                                    className="inline-flex max-w-[40vw] items-center gap-2 rounded-xl border border-transparent px-2 py-2 text-sm font-semibold text-ink-body transition hover:border-sand/50 hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:max-w-52 sm:px-3"
                                     aria-label={t('common.switch_workspace')}
                                 >
                                     <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-sand/40 text-[10px] font-bold text-[#5a3626]">
@@ -167,7 +194,9 @@ export default function AuthenticatedLayout({
                                     {t('common.manage_workspaces')}
                                 </Dropdown.Link>
                             </Dropdown.Content>
-                        </Dropdown>
+                                </Dropdown>
+                            </>
+                        )}
 
                         {page.props.project && (
                             <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
@@ -184,34 +213,42 @@ export default function AuthenticatedLayout({
                     </div>
 
                     <div className="hidden shrink-0 items-center gap-3 sm:flex">
-                        <span
-                            className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted"
-                            aria-live="polite"
-                        >
-                            <span
-                                className={`size-2 rounded-full ${
-                                    realtimeConnected
-                                        ? 'animate-pulse bg-sage'
-                                        : 'bg-sand'
-                                }`}
-                            />
-                            {realtimeConnected
-                                ? t('common.live')
-                                : t('common.offline')}
-                        </span>
-                        {canManageProjects && <button
-                            type="button"
-                            onClick={openCreateProjectModal}
-                            className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
-                        >
-                            <Plus size={16} aria-hidden="true" />
-                            {t('common.new_project')}
-                        </button>}
+                        {!isProfilePage && (
+                            <>
+                                <span
+                                    className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted"
+                                    aria-live="polite"
+                                >
+                                    <span
+                                        className={`size-2 rounded-full ${
+                                            realtimeConnected
+                                                ? 'animate-pulse bg-sage'
+                                                : 'bg-sand'
+                                        }`}
+                                    />
+                                    {realtimeConnected
+                                        ? 'Connected'
+                                        : connectionStatus === 'reconnecting'
+                                          ? 'Reconnecting'
+                                          : 'Offline'}
+                                </span>
+                                {canManageProjects && (
+                                    <button
+                                        type="button"
+                                        onClick={openCreateProjectModal}
+                                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-accent-text transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+                                    >
+                                        <Plus size={16} aria-hidden="true" />
+                                        {t('common.new_project')}
+                                    </button>
+                                )}
+                            </>
+                        )}
                         <Dropdown>
                             <Dropdown.Trigger>
                                 <button
                                     type="button"
-                                    className="inline-flex items-center gap-2 rounded-xl p-1.5 pr-2.5 transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+                                    className="inline-flex items-center gap-2 rounded-xl p-1.5 pr-2.5 transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                                     aria-label={t('common.open_account_menu')}
                                 >
                                     <span className="flex size-8 items-center justify-center rounded-full bg-sand/60 text-xs font-bold text-ink">
@@ -247,7 +284,7 @@ export default function AuthenticatedLayout({
                         onClick={() =>
                             setShowingNavigationDropdown((previous) => !previous)
                         }
-                        className="inline-flex items-center justify-center rounded-xl p-2 text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage sm:hidden"
+                        className="inline-flex items-center justify-center rounded-xl p-2 text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:hidden"
                         aria-label={
                             showingNavigationDropdown
                                 ? t('common.close_navigation')
@@ -272,7 +309,7 @@ export default function AuthenticatedLayout({
                 {showingNavigationDropdown && (
                     <div className="border-t border-border bg-surface px-4 py-4 sm:hidden">
                         <div className="grid gap-1">
-                            <Dropdown>
+                            {!isProfilePage && <Dropdown>
                                 <Dropdown.Trigger>
                                     <button
                                         type="button"
@@ -307,7 +344,7 @@ export default function AuthenticatedLayout({
                                         </Dropdown.Link>
                                     ))}
                                 </Dropdown.Content>
-                            </Dropdown>
+                            </Dropdown>}
                             <Link
                                 href={route('dashboard')}
                                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-sage/15"
@@ -359,6 +396,11 @@ export default function AuthenticatedLayout({
                 workspace={currentWorkspace}
                 show={createProjectOpen}
                 onClose={() => setCreateProjectOpen(false)}
+            />
+            <CommandPalette
+                open={commandPaletteOpen}
+                onClose={() => setCommandPaletteOpen(false)}
+                onCreateProject={openCreateProjectModal}
             />
         </div>
     );

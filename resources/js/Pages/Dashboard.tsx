@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import UserAvatar from '@/Components/UI/UserAvatar';
 import CreateProjectModal from '@/Components/CreateProjectModal';
 import CreateWorkspaceModal from '@/Components/CreateWorkspaceModal';
 import { useTranslation } from '@/lib/i18n';
@@ -161,7 +162,7 @@ export default function Dashboard({
                                             href={route('projects.board', {
                                                 project: project.id,
                                             })}
-                                            className="group rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_12px_rgba(31,36,33,0.04)] transition-all hover:-translate-y-0.5 hover:border-sage hover:shadow-[0_10px_28px_rgba(31,36,33,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+                                            className="group rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_12px_rgba(31,36,33,0.04)] transition-all hover:-translate-y-0.5 hover:border-sage hover:shadow-[0_10px_28px_rgba(31,36,33,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <span className="rounded-lg bg-sand/30 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#5a3626]">
@@ -211,31 +212,22 @@ export default function Dashboard({
                                                     </div>
                                                 </div>
                                                 <div
-                                                    className="flex items-center"
+                                                    className="flex items-center -space-x-1.5"
                                                     aria-label={`${currentWorkspace.users_count ?? currentWorkspace.users?.length ?? 0} workspace members`}
                                                 >
                                                     {currentWorkspace.users
                                                         ?.slice(0, 4)
-                                                        .map((member, index) => (
-                                                            <span
+                                                        .map((member) => (
+                                                            <UserAvatar
                                                                 key={member.id}
-                                                                title={
-                                                                    member.name
-                                                                }
-                                                                className={`-ml-2 flex size-7 items-center justify-center rounded-full border-2 border-surface text-[10px] font-bold text-ink first:ml-0 ${index % 2 ===
-                                                                        0
-                                                                        ? 'bg-sage/60'
-                                                                        : 'bg-sand/70'
-                                                                    }`}
-                                                            >
-                                                                {member.name
-                                                                    .slice(0, 1)
-                                                                    .toUpperCase()}
-                                                            </span>
+                                                                user={member}
+                                                                size="sm"
+                                                                className="ring-2 ring-[var(--bg-surface)]"
+                                                            />
                                                         ))}
                                                     {(currentWorkspace.users
                                                         ?.length ?? 0) > 4 && (
-                                                            <span className="-ml-2 flex size-7 items-center justify-center rounded-full border-2 border-surface bg-canvas text-[9px] font-semibold text-ink-muted">
+                                                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border-2 border-[var(--border-color)] bg-[var(--bg-elevated)] font-mono text-[10px] font-bold">
                                                                 +
                                                                 {(currentWorkspace
                                                                     .users?.length ??
@@ -275,7 +267,7 @@ export default function Dashboard({
                                             onClick={() =>
                                                 setCreateProjectOpen(true)
                                             }
-                                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                                         >
                                             <Plus size={16} aria-hidden="true" />
                                             {t('dashboard.create_project_button')}
@@ -298,7 +290,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={() => setCreateWorkspaceOpen(true)}
-                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover"
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover"
                             >
                                 <Plus size={16} aria-hidden="true" />
                                 {t('dashboard.create_workspace')}

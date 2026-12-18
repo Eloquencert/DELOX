@@ -5,7 +5,8 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { useTranslation } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 export default function ResetPassword({
     token,
@@ -15,6 +16,9 @@ export default function ResetPassword({
     email: string;
 }) {
     const { t } = useTranslation();
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordConfirmation, setShowPasswordConfirmation] =
+        useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         token: token,
         email: email,
@@ -52,6 +56,7 @@ export default function ResetPassword({
                         type="email"
                         name="email"
                         value={data.email}
+                        placeholder={t('common.email_placeholder')}
                         className="mt-1 block w-full"
                         autoComplete="username"
                         onChange={(e) => setData('email', e.target.value)}
@@ -66,16 +71,22 @@ export default function ResetPassword({
                         value={t('common.password')}
                     />
 
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        isFocused={true}
-                        onChange={(e) => setData('password', e.target.value)}
-                    />
+                    <div className="relative mt-1">
+                        <TextInput
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            name="password"
+                            value={data.password}
+                            placeholder={t('common.password_placeholder')}
+                            className="block w-full pr-11"
+                            autoComplete="new-password"
+                            isFocused={true}
+                            onChange={(e) => setData('password', e.target.value)}
+                        />
+                        <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted hover:text-ink" aria-label={t(showPassword ? 'common.hide_password' : 'common.show_password')}>
+                            {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                        </button>
+                    </div>
 
                     <InputError message={errors.password} className="mt-2" />
                 </div>
@@ -86,16 +97,23 @@ export default function ResetPassword({
                         value={t('common.confirm_password')}
                     />
 
-                    <TextInput
-                        type="password"
-                        name="password_confirmation"
-                        value={data.password_confirmation}
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
-                    />
+                    <div className="relative mt-1">
+                        <TextInput
+                            id="password_confirmation"
+                            type={showPasswordConfirmation ? 'text' : 'password'}
+                            name="password_confirmation"
+                            value={data.password_confirmation}
+                            placeholder={t('common.confirm_password_placeholder')}
+                            className="block w-full pr-11"
+                            autoComplete="new-password"
+                            onChange={(e) =>
+                                setData('password_confirmation', e.target.value)
+                            }
+                        />
+                        <button type="button" onClick={() => setShowPasswordConfirmation((visible) => !visible)} className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted hover:text-ink" aria-label={t(showPasswordConfirmation ? 'common.hide_password' : 'common.show_password')}>
+                            {showPasswordConfirmation ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                        </button>
+                    </div>
 
                     <InputError
                         message={errors.password_confirmation}
@@ -103,8 +121,8 @@ export default function ResetPassword({
                     />
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5">
+                    <PrimaryButton className="w-full" disabled={processing}>
                         {t('auth.reset_password')}
                     </PrimaryButton>
                 </div>

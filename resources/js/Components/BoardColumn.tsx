@@ -6,7 +6,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import axios from 'axios';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, memo, useState } from 'react';
 
 interface BoardColumnProps {
     column: BoardColumnType;
@@ -14,14 +14,16 @@ interface BoardColumnProps {
     projectKey: string;
     canManage: boolean;
     onOpenTask: (task: BoardTask) => void;
+    highlightedTaskIds?: Set<number>;
 }
 
-export default function BoardColumn({
+function BoardColumn({
     column,
     projectId,
     projectKey,
     canManage,
     onOpenTask,
+    highlightedTaskIds,
 }: BoardColumnProps) {
     const { t } = useTranslation();
     const addTask = useBoardStore((state) => state.addTask);
@@ -99,6 +101,7 @@ export default function BoardColumn({
                     : t('board.delete_column'),
             );
         }
+
     };
 
     return (
@@ -108,11 +111,11 @@ export default function BoardColumn({
                 transform: CSS.Transform.toString(transform),
                 transition,
             }}
-            className={`flex h-full w-80 shrink-0 flex-col rounded-2xl border border-border-subtle bg-surface-subtle transition-colors ${
+            className={`flex h-full w-[82vw] min-w-[82vw] shrink-0 snap-start flex-col rounded-2xl border border-border-subtle bg-surface-subtle transition-colors md:w-80 md:min-w-80 ${
                 isDragging
                     ? 'rotate-[0.5deg] opacity-60'
                     : isOver
-                      ? 'border-sage ring-2 ring-sage/30'
+                      ? 'border-sage ring-2 ring-accent-primary/30'
                       : ''
             }`}
             aria-label={`${column.name} column`}
@@ -122,7 +125,7 @@ export default function BoardColumn({
                     {canManage && (
                         <button
                             type="button"
-                            className="cursor-grab rounded-lg p-1 text-ink-muted/60 transition hover:bg-sand/20 hover:text-ink-body active:cursor-grabbing"
+                            className="touch-none cursor-grab rounded-lg p-1 text-ink-muted/60 transition hover:bg-sand/20 hover:text-ink-body active:cursor-grabbing"
                             aria-label={t('board.reorder_column', {
                                 name: column.name,
                             })}
@@ -157,7 +160,12 @@ export default function BoardColumn({
                 items={column.tasks.map((task) => `task-${task.id}`)}
                 strategy={verticalListSortingStrategy}
             >
-                <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
+                <div className="flex min-h-24 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-2 py-2">
+                    {column.tasks.length === 0 && (
+                        <div className="m-auto max-w-52 text-center text-xs leading-5 text-ink-muted">
+                            {t('board.empty_column')}
+                        </div>
+                    )}
                     {column.tasks.map((task) => (
                         <TaskCard
                             key={task.id}
@@ -165,6 +173,7 @@ export default function BoardColumn({
                             projectKey={projectKey}
                             canDrag={canManage}
                             onOpen={onOpenTask}
+                            highlighted={highlightedTaskIds?.has(task.id)}
                         />
                     ))}
                 </div>
@@ -178,10 +187,10 @@ export default function BoardColumn({
                     <input
                         aria-label={t('board.create_task')}
                         value={title}
-                        onChange={(event) => setTitle(event.target.value)}
                         placeholder={t('board.add_task_placeholder')}
+                        onChange={(event) => setTitle(event.target.value)}
                         maxLength={255}
-                        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-ink-body placeholder:text-ink-muted/70 focus:outline-none focus:ring-1 focus:ring-sage/40"
+                        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-ink-body placeholder:text-ink-muted/70 focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                     />
                     <button
                         type="submit"
@@ -196,3 +205,5 @@ export default function BoardColumn({
         </section>
     );
 }
+
+export default memo(BoardColumn);

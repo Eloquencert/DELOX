@@ -13,6 +13,7 @@ interface TaskDetailDrawerProps {
     onTaskUpdated: (task: BoardTask) => void;
     onTaskDeleted: (taskId: number) => void;
     onCommentAdded: (comment: TaskComment) => void;
+    onOpenChat?: (task: BoardTask) => void;
 }
 
 export default function TaskDetailDrawer({
@@ -25,6 +26,7 @@ export default function TaskDetailDrawer({
     onTaskUpdated,
     onTaskDeleted,
     onCommentAdded,
+    onOpenChat,
 }: TaskDetailDrawerProps) {
     const { t, formatDate } = useTranslation();
     const [title, setTitle] = useState('');
@@ -187,6 +189,16 @@ export default function TaskDetailDrawer({
                     </button>
                 </header>
 
+                {task && onOpenChat && (
+                    <button
+                        type="button"
+                        onClick={() => onOpenChat(task)}
+                        className="mx-6 mt-4 border-2 border-[var(--border-color)] px-3 py-2 font-mono text-xs font-bold"
+                    >
+                        CHAT — {projectKey}-{task.number}
+                    </button>
+                )}
+
                 <div className="flex flex-1 flex-col">
                     <div className="flex-1 space-y-6 px-6 py-6">
                         {canManage ? (
@@ -197,6 +209,7 @@ export default function TaskDetailDrawer({
                                 <input
                                     id="task-drawer-title"
                                     value={title}
+                                    placeholder={t('task.title_placeholder')}
                                     onChange={(event) => setTitle(event.target.value)}
                                     maxLength={255}
                                     required
@@ -219,13 +232,11 @@ export default function TaskDetailDrawer({
                             {canManage ? (
                                 <textarea
                                     value={description}
+                                    placeholder={t('task.description_placeholder')}
                                     onChange={(event) => setDescription(event.target.value)}
                                     rows={5}
                                     maxLength={20000}
-                                    placeholder={t(
-                                        'task.description_placeholder',
-                                    )}
-                                    className="w-full resize-y rounded-xl border border-border-subtle bg-surface-subtle text-sm leading-6 text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                    className="w-full resize-y rounded-xl border border-border-subtle bg-surface-subtle text-sm leading-6 text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                                 />
                             ) : (
                                 <p className="whitespace-pre-wrap text-sm leading-6 text-ink-body">
@@ -253,7 +264,7 @@ export default function TaskDetailDrawer({
                                         onChange={(event) =>
                                             setPriority(event.target.value as TaskPriority)
                                         }
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm capitalize text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm capitalize text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                                     >
                                         {(['low', 'medium', 'high', 'urgent'] as const).map(
                                             (option) => (
@@ -279,7 +290,7 @@ export default function TaskDetailDrawer({
                                     <select
                                         value={assigneeId}
                                         onChange={(event) => setAssigneeId(event.target.value)}
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                                     >
                                         <option value="">
                                             {t('common.unassigned')}
@@ -306,7 +317,7 @@ export default function TaskDetailDrawer({
                                         type="date"
                                         value={dueDate}
                                         onChange={(event) => setDueDate(event.target.value)}
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm tabular-nums text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm tabular-nums text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                                     />
                                 ) : (
                                     <p className="text-sm tabular-nums text-ink-body">
@@ -361,7 +372,7 @@ export default function TaskDetailDrawer({
                                     rows={3}
                                     maxLength={10000}
                                     placeholder={t('task.comment_placeholder')}
-                                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                                 />
                                 <div className="flex justify-end">
                                     <button
@@ -395,7 +406,7 @@ export default function TaskDetailDrawer({
                             type="button"
                             onClick={() => void saveTask()}
                             disabled={saving || !title.trim()}
-                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
                         >
                             {saving
                                 ? t('common.saving')

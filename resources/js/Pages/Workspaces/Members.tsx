@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import UserAvatar from '@/Components/UI/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import { WorkspaceMember, WorkspaceRole } from '@/types/delox';
@@ -67,11 +68,14 @@ function MemberRow({
 
     return (
         <li className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar user={member} size="md" />
+                <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">
                     {member.name}
                 </p>
                 <p className="truncate text-sm text-ink-muted">{member.email}</p>
+                </div>
             </div>
             <div className="flex items-center gap-3">
                 {canManageMembers && member.pivot.role !== 'owner' ? (
@@ -87,7 +91,7 @@ function MemberRow({
                             updateRole(event.target.value as WorkspaceRole)
                         }
                         disabled={updating}
-                        className="rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                        className="rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                     >
                         <option value="admin">{t('common.admin')}</option>
                         <option value="member">{t('common.member')}</option>
@@ -172,7 +176,7 @@ export default function Members({
                                     'members.add_email_placeholder',
                                 )}
                                 required
-                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                             />
                             {form.errors.email && (
                                 <p role="alert" className="mt-1 text-xs text-red-600">
@@ -193,7 +197,7 @@ export default function Members({
                                         event.target.value as WorkspaceRole,
                                     )
                                 }
-                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-sage-hover focus:outline-none focus:ring-1 focus:ring-sage/40"
+                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                             >
                                 <option value="member">
                                     {t('common.member')}
@@ -211,7 +215,7 @@ export default function Members({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-[#0f1a15] transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {t('members.add_member')}
                         </button>

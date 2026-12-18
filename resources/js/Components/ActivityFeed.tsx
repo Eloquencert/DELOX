@@ -47,7 +47,7 @@ export default function ActivityFeed({
                         type="button"
                         onClick={onClose}
                         aria-label={t('common.close')}
-                        className="rounded-lg p-2 text-ink-muted transition hover:bg-sand/20 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+                        className="rounded-lg p-2 text-ink-muted transition hover:bg-sand/20 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                     >
                         <X size={18} aria-hidden="true" />
                     </button>
@@ -99,7 +99,7 @@ export default function ActivityFeed({
                                                 onClick={() =>
                                                     onSelectTask(taskId)
                                                 }
-                                                className="mt-2 text-xs font-semibold text-[#496d61] underline decoration-[#9dbeb5] underline-offset-2 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+                                                className="mt-2 text-xs font-semibold text-[#496d61] underline decoration-[#9dbeb5] underline-offset-2 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                                             >
                                                 {t('common.open_task')}
                                             </button>

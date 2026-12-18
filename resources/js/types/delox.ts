@@ -109,6 +109,7 @@ export interface ProjectBoard {
 
 export interface WorkspaceMember extends User {
     email: string;
+    avatar_url?: string | null;
     pivot: {
         role: WorkspaceRole;
     };

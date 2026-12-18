@@ -9,6 +9,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMessageController;
 use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WorkspaceController;
@@ -38,6 +39,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::post('/workspaces', [WorkspaceController::class, 'store'])->name('workspaces.store');
@@ -64,6 +67,10 @@ Route::middleware('auth')->group(function () {
         ->name('projects.destroy');
     Route::get('/projects/{project}/board', [ProjectBoardController::class, 'show'])
         ->name('projects.board');
+    Route::get('/projects/{project}/messages', [ProjectMessageController::class, 'index'])
+        ->name('projects.messages.index');
+    Route::post('/projects/{project}/messages', [ProjectMessageController::class, 'store'])
+        ->name('projects.messages.store');
 
     Route::post('/projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
