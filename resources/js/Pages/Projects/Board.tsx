@@ -95,6 +95,17 @@ interface CommentEvent {
     comment: BoardTask['comments'][number];
 }
 
+/** Inertia restores the address it knows, so the parameter has to be removed through its router. */
+function removeQueryParameter(name: string): void {
+    const url = new URL(window.location.href);
+    url.searchParams.delete(name);
+    router.replace({
+        url: url.pathname + url.search,
+        preserveState: true,
+        preserveScroll: true,
+    });
+}
+
 export default function Board({
     project,
     columns,
@@ -225,12 +236,33 @@ export default function Board({
 
         if (Number.isSafeInteger(taskId) && taskExists) {
             setActiveTaskId(taskId);
-
-            const url = new URL(window.location.href);
-            url.searchParams.delete('task_id');
-            window.history.replaceState(window.history.state, '', url);
+            removeQueryParameter('task_id');
         }
     }, [columns, requestedTaskId, setActiveTaskId]);
+
+    useEffect(() => {
+        const requestedChat = new URLSearchParams(window.location.search).get(
+            'chat',
+        );
+
+        if (requestedChat === null) {
+            return;
+        }
+
+        const taskId =
+            requestedChat === 'project' ? null : Number(requestedChat);
+
+        if (
+            taskId === null ||
+            columns.some((column) =>
+                column.tasks.some((task) => task.id === taskId),
+            )
+        ) {
+            openChat(project.id, taskId);
+        }
+
+        removeQueryParameter('chat');
+    }, [columns, openChat, project.id]);
 
     useEffect(() => {
         if (activityOpen) {
@@ -586,7 +618,7 @@ export default function Board({
         <AuthenticatedLayout>
             <Head title={`${project.key} · ${project.name}`} />
 
-            <main className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-canvas">
+            <main className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
                 <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 border-b border-border bg-surface px-4 py-3 md:px-6">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span className="hidden rounded-lg bg-surface-subtle px-2 py-1 font-mono text-xs font-semibold tabular-nums text-ink-body sm:inline">

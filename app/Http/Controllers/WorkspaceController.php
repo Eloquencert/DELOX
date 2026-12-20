@@ -81,9 +81,7 @@ class WorkspaceController extends Controller
                     'id' => $member->getKey(),
                     'name' => $member->name,
                     'email' => $member->email,
-                    'avatar_url' => $member->avatar_path
-                        ? asset('storage/'.$member->avatar_path)
-                        : null,
+                    'avatar_url' => $member->avatar_url,
                     'pivot' => $member->pivot?->toArray(),
                 ]),
             'canManageMembers' => Gate::forUser($request->user())->allows('manageMembers', $workspace),

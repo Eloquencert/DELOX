@@ -19,6 +19,7 @@ class LocaleController extends Controller
 
         $locale = $validated['locale'];
         $request->session()->put('locale', $locale);
+        $request->user()?->forceFill(['locale' => $locale])->save();
         App::setLocale($locale);
 
         return back();

@@ -1,21 +1,29 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { applyTheme, getInitialTheme } from '@/lib/theme';
+import { syncPush } from '@/lib/push';
+import { setUpPwa } from '@/lib/pwa';
+import { PageProps } from '@/types';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
 const appName = import.meta.env.VITE_APP_NAME || 'delox';
-const savedTheme = window.localStorage.getItem('theme');
-const theme =
-    savedTheme === 'light' || savedTheme === 'dark'
-        ? savedTheme
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light';
 
-document.documentElement.classList.toggle('dark', theme === 'dark');
-document.documentElement.dataset.theme = theme;
+applyTheme(getInitialTheme());
+setUpPwa();
+
+/** The offline page has no server behind it, so it reads the language from here. */
+router.on('navigate', (event) => {
+    const { auth, locale } = event.detail.page.props as Partial<PageProps>;
+
+    if (locale) {
+        window.localStorage.setItem('locale', locale);
+    }
+
+    syncPush(auth?.user?.id ?? null).catch(() => undefined);
+});
 
 createInertiaApp({
     title: (title) => (title ? `${title} — ${appName}` : appName),

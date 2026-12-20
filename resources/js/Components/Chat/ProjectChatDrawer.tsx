@@ -381,7 +381,7 @@ export default function ProjectChatDrawer({
                 </div>
                 <form
                     onSubmit={send}
-                    className="shrink-0 border-t border-border p-4"
+                    className="shrink-0 border-t border-border px-4 pb-safe pt-4"
                 >
                     {error && (
                         <p role="alert" className="mb-2 text-sm text-danger">

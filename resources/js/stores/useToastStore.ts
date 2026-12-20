@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export interface Toast {
     id: string;
     message: string;
-    kind: 'success' | 'notification';
+    kind: 'success' | 'notification' | 'offline';
     onOpen?: () => void;
 }
 

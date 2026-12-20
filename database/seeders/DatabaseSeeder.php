@@ -14,8 +14,15 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * The demo account has a publicly known password, so it must never reach production.
+     */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         $user = User::query()->firstOrCreate(
             ['email' => 'demo@delox.test'],
             ['name' => 'Delox Demo', 'password' => 'password'],

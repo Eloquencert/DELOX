@@ -1,31 +1,16 @@
 import { useTranslation } from '@/lib/i18n';
+import { applyTheme, getInitialTheme, Theme } from '@/lib/theme';
 import { toggleThemeWithWipe } from '@/utils/themeTransition';
 import { MorphIcon } from 'morphicons/react';
 import { Moon, Sun } from 'lucide';
 import { useEffect, useState } from 'react';
-
-type Theme = 'light' | 'dark';
-
-function getInitialTheme(): Theme {
-    const savedTheme = window.localStorage.getItem('theme');
-
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-        return savedTheme;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-}
 
 export default function ThemeToggle() {
     const { t } = useTranslation();
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
     useEffect(() => {
-        const isDark = theme === 'dark';
-        document.documentElement.classList.toggle('dark', isDark);
-        document.documentElement.dataset.theme = theme;
+        applyTheme(theme);
         window.localStorage.setItem('theme', theme);
     }, [theme]);
 

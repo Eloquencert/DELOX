@@ -28,4 +28,13 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame($workspace->getKey(), $project->workspace_id);
         $this->assertDatabaseCount('tasks', 6);
     }
+
+    public function test_the_demo_account_is_not_created_in_production(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        $this->app->make(DatabaseSeeder::class)->run();
+
+        $this->assertDatabaseEmpty('users');
+    }
 }

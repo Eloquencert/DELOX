@@ -11,4 +11,5 @@ Artisan::command('inspire', function () {
 
 Schedule::command(SendDueDateReminders::class)
     ->dailyAt('08:00')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();

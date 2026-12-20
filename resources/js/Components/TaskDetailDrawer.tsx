@@ -462,7 +462,7 @@ export default function TaskDetailDrawer({
                 </div>
 
                 {(canManage || error) && (
-                    <footer className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
+                    <footer className="shrink-0 border-t border-border px-4 pb-safe pt-4 sm:px-6">
                         {error && (
                             <p
                                 role="alert"

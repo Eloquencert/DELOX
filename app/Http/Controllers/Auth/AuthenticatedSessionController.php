@@ -41,6 +41,12 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $pushEndpoint = $request->input('push_endpoint');
+
+        if (is_string($pushEndpoint)) {
+            $request->user()->deletePushSubscription($pushEndpoint);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

@@ -2,11 +2,16 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title inertia>{{ config('app.name', 'delox') }}</title>
-        <link rel="icon" type="image/png" href="{{ Vite::asset('resources/image/DELOX.png') }}">
+        <meta name="theme-color" content="#fcfcfd">
+        <link rel="manifest" href="/manifest.json">
+        <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+        <link rel="alternate icon" type="image/png" sizes="48x48" href="/icons/icon-48.png">
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+        <meta name="apple-mobile-web-app-title" content="Delox">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

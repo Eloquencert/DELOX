@@ -11,6 +11,8 @@ import Toaster from '@/Components/Toaster';
 import Kbd from '@/Components/ui/Kbd';
 import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
+import { useInstallApp } from '@/lib/pwa';
+import { usePushStore } from '@/lib/push';
 import { isDialogOpen, isMac, isTyping } from '@/lib/shortcuts';
 import { useNotificationActions } from '@/lib/useNotificationActions';
 import { useChatStore } from '@/stores/useChatStore';
@@ -63,6 +65,8 @@ export default function AuthenticatedLayout({
     const page = usePage<ShellPageProps>();
     const { t } = useTranslation();
     const { notificationMessage, openNotification } = useNotificationActions();
+    const { status: installStatus, install } = useInstallApp();
+    const pushEndpoint = usePushStore((state) => state.endpoint);
     const isProfilePage = page.component === 'Profile/Edit';
     usePoll(30_000, {
         only: ['notifications', 'unreadNotificationsCount'],
@@ -142,6 +146,22 @@ export default function AuthenticatedLayout({
 
         return () => echo.leave(channelName);
     }, [user.id]);
+
+    useEffect(
+        () =>
+            router.on('exception', () => {
+                if (!navigator.onLine) {
+                    useToastStore.getState().show({
+                        id: 'offline',
+                        kind: 'offline',
+                        message: t('pwa.offline'),
+                    });
+
+                    return false;
+                }
+            }),
+        [page.props.locale],
+    );
 
     useEffect(() => {
         if (flash.success) {
@@ -343,6 +363,7 @@ export default function AuthenticatedLayout({
                                     <Dropdown.Link
                                         href={route('logout')}
                                         method="post"
+                                        data={{ push_endpoint: pushEndpoint }}
                                         as="button"
                                     >
                                         {t('common.sign_out')}
@@ -397,9 +418,27 @@ export default function AuthenticatedLayout({
                         >
                             {t('common.profile_settings')}
                         </Link>
+                        {installStatus === 'available' && (
+                            <button
+                                type="button"
+                                onClick={() => void install()}
+                                className={mobileItemClasses}
+                            >
+                                {t('pwa.install')}
+                            </button>
+                        )}
+                        {installStatus === 'ios' && (
+                            <Link
+                                href={`${route('profile.edit')}#install`}
+                                className={mobileItemClasses}
+                            >
+                                {t('pwa.install')}
+                            </Link>
+                        )}
                         <Link
                             href={route('logout')}
                             method="post"
+                            data={{ push_endpoint: pushEndpoint }}
                             as="button"
                             className={mobileItemClasses}
                         >

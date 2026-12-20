@@ -1,15 +1,21 @@
 import { useTranslation } from '@/lib/i18n';
 import { Toast, useToastStore } from '@/stores/useToastStore';
-import { BellRing, Check, X } from 'lucide-react';
+import { BellRing, Check, WifiOff, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const visibleForMs = 6000;
+
+const icons = {
+    success: Check,
+    notification: BellRing,
+    offline: WifiOff,
+} as const;
 
 function ToastItem({ toast }: { toast: Toast }) {
     const { t } = useTranslation();
     const dismiss = useToastStore((state) => state.dismiss);
     const [paused, setPaused] = useState(false);
-    const Icon = toast.kind === 'success' ? Check : BellRing;
+    const Icon = icons[toast.kind];
 
     useEffect(() => {
         if (paused) {

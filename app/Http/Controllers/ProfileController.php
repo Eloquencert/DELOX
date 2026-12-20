@@ -23,6 +23,7 @@ class ProfileController extends Controller
         return Inertia::render('Profile/Edit', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
+            'pushPublicKey' => config('webpush.vapid.public_key') ?: null,
         ]);
     }
 
@@ -89,6 +90,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        $user->pushSubscriptions()->delete();
         $user->delete();
 
         if ($avatarPath) {

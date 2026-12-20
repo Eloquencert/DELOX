@@ -6,13 +6,20 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { ChangeEvent, useRef, useState } from 'react';
 import DeleteUserForm from './Partials/DeleteUserForm';
+import InstallAppSection from './Partials/InstallAppSection';
+import PushNotificationsSection from './Partials/PushNotificationsSection';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
 export default function Edit({
     mustVerifyEmail,
     status,
-}: PageProps<{ mustVerifyEmail: boolean; status?: string }>) {
+    pushPublicKey,
+}: PageProps<{
+    mustVerifyEmail: boolean;
+    status?: string;
+    pushPublicKey: string | null;
+}>) {
     const { t } = useTranslation();
     const { auth } = usePage<PageProps>().props;
     const workspace = auth.workspaces[0];
@@ -53,6 +60,10 @@ export default function Edit({
         { id: 'profile', label: t('profile.tab_profile') },
         { id: 'security', label: t('profile.tab_security') },
         { id: 'workspaces', label: t('profile.tab_workspaces') },
+        ...(pushPublicKey
+            ? [{ id: 'notifications', label: t('common.notifications') }]
+            : []),
+        { id: 'install', label: t('pwa.heading') },
         { id: 'danger', label: t('profile.danger_zone') },
     ];
 
@@ -193,6 +204,24 @@ export default function Edit({
                                     </Link>
                                 ))}
                             </div>
+                        </section>
+
+                        {pushPublicKey && (
+                            <section
+                                id="notifications"
+                                className="scroll-mt-24 border border-border bg-surface p-5 sm:p-7"
+                            >
+                                <PushNotificationsSection
+                                    publicKey={pushPublicKey}
+                                />
+                            </section>
+                        )}
+
+                        <section
+                            id="install"
+                            className="scroll-mt-24 border border-border bg-surface p-5 sm:p-7"
+                        >
+                            <InstallAppSection />
                         </section>
 
                         <section

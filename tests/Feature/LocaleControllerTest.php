@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -35,5 +36,17 @@ class LocaleControllerTest extends TestCase
             ->assertSessionHasErrors('locale');
 
         $this->assertFalse(session()->has('locale'));
+    }
+
+    public function test_the_language_of_a_signed_in_user_outlives_the_session(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch(route('locale.update'), ['locale' => 'uk']);
+        $this->flushSession();
+
+        $this->actingAs($user->fresh())
+            ->get(route('profile.edit'))
+            ->assertInertia(fn (Assert $page) => $page->where('locale', 'uk'));
     }
 }
