@@ -6,6 +6,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -36,5 +37,20 @@ class RegistrationTest extends TestCase
 
         $this->assertSame("{$user->name}'s Workspace", $workspace->name);
         $this->assertSame('owner', $user->workspaces()->firstOrFail()->pivot->role);
+    }
+
+    public function test_new_users_can_start_working_without_confirming_their_email(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->get(route('dashboard'))->assertOk();
+        Notification::assertNothingSent();
     }
 }

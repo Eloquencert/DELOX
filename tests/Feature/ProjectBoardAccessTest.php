@@ -58,7 +58,7 @@ class ProjectBoardAccessTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_unverified_user_is_sent_to_email_verification(): void
+    public function test_user_with_an_unverified_email_can_open_a_board(): void
     {
         $workspace = Workspace::factory()
             ->for(User::factory()->unverified(), 'owner')
@@ -67,6 +67,6 @@ class ProjectBoardAccessTest extends TestCase
 
         $this->actingAs($workspace->owner)
             ->get(route('projects.board', $project))
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
     }
 }
