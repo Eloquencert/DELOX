@@ -1,9 +1,12 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import PrimaryButton from '@/Components/PrimaryButton';
 import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
+import { confirmAction } from '@/stores/useConfirmStore';
 import { PageProps } from '@/types';
 import { WorkspaceMember, WorkspaceRole } from '@/types/delox';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
 interface MemberPageProps extends PageProps {
@@ -48,12 +51,14 @@ function MemberRow({
         );
     };
 
-    const removeMember = () => {
-        if (
-            !window.confirm(
-                t('members.remove_confirm', { name: member.name }),
-            )
-        ) {
+    const removeMember = async () => {
+        const confirmed = await confirmAction({
+            title: t('members.remove'),
+            message: t('members.remove_confirm', { name: member.name }),
+            confirmLabel: t('members.remove'),
+        });
+
+        if (!confirmed) {
             return;
         }
 
@@ -71,10 +76,12 @@ function MemberRow({
             <div className="flex min-w-0 items-center gap-3">
                 <UserAvatar user={member} size="md" />
                 <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">
-                    {member.name}
-                </p>
-                <p className="truncate text-sm text-ink-muted">{member.email}</p>
+                    <p className="truncate text-sm font-semibold text-ink">
+                        {member.name}
+                    </p>
+                    <p className="truncate text-sm text-ink-muted">
+                        {member.email}
+                    </p>
                 </div>
             </div>
             <div className="flex items-center gap-3">
@@ -91,21 +98,21 @@ function MemberRow({
                             updateRole(event.target.value as WorkspaceRole)
                         }
                         disabled={updating}
-                        className="rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                        className="rounded-xl border border-border-subtle bg-surface text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                     >
                         <option value="admin">{t('common.admin')}</option>
                         <option value="member">{t('common.member')}</option>
                     </select>
                 ) : (
-                    <span className="rounded-full bg-sand/30 px-2.5 py-1 text-xs font-semibold capitalize text-[#5a3626]">
+                    <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-body">
                         {t(`common.${member.pivot.role}`)}
                     </span>
                 )}
                 {canManageMembers && member.pivot.role !== 'owner' && (
                     <button
                         type="button"
-                        onClick={removeMember}
-                        className="rounded-xl px-2.5 py-1.5 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10"
+                        onClick={() => void removeMember()}
+                        className="h-10 rounded-xl px-3 text-sm font-semibold text-danger hover:bg-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                     >
                         {t('members.remove')}
                     </button>
@@ -141,11 +148,12 @@ export default function Members({
                         href={route('workspaces.show', {
                             workspace: workspace.id,
                         })}
-                        className="text-sm font-semibold text-[#557c70] transition hover:text-ink"
+                        className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:underline hover:underline-offset-4"
                     >
-                        ← {workspace.name}
+                        <ArrowLeft size={16} aria-hidden="true" />
+                        {workspace.name}
                     </Link>
-                    <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">
+                    <h1 className="mt-3 text-2xl font-bold text-ink">
                         {t('members.heading')}
                     </h1>
                     <p className="mt-1 text-sm text-ink-muted">
@@ -156,7 +164,7 @@ export default function Members({
                 {canManageMembers && (
                     <form
                         onSubmit={addMember}
-                        className="grid gap-3 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_12px_rgba(31,36,33,0.04)] sm:grid-cols-[minmax(0,1fr)_140px_auto]"
+                        className="grid gap-3 rounded-2xl border border-border bg-surface p-5 items-start sm:grid-cols-[minmax(0,1fr)_160px_auto]"
                     >
                         <div>
                             <label
@@ -176,10 +184,10 @@ export default function Members({
                                     'members.add_email_placeholder',
                                 )}
                                 required
-                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                                className="w-full rounded-xl border border-border-subtle bg-surface text-sm text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                             />
                             {form.errors.email && (
-                                <p role="alert" className="mt-1 text-xs text-red-600">
+                                <p role="alert" className="mt-1 text-xs text-danger">
                                     {form.errors.email}
                                 </p>
                             )}
@@ -197,7 +205,7 @@ export default function Members({
                                         event.target.value as WorkspaceRole,
                                     )
                                 }
-                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                                className="w-full rounded-xl border border-border-subtle bg-surface text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                             >
                                 <option value="member">
                                     {t('common.member')}
@@ -207,23 +215,19 @@ export default function Members({
                                 </option>
                             </select>
                             {form.errors.role && (
-                                <p role="alert" className="mt-1 text-xs text-red-600">
+                                <p role="alert" className="mt-1 text-xs text-danger">
                                     {form.errors.role}
                                 </p>
                             )}
                         </div>
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        >
+                        <PrimaryButton disabled={form.processing}>
                             {t('members.add_member')}
-                        </button>
+                        </PrimaryButton>
                     </form>
                 )}
 
-                <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_2px_12px_rgba(31,36,33,0.04)]">
-                    <ul className="divide-y divide-border">
+                <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+                    <ul className="divide-y divide-border/30">
                         {members.map((member) => (
                             <MemberRow
                                 key={member.id}

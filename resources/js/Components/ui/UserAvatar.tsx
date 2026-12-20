@@ -10,7 +10,7 @@ interface UserAvatarProps {
 }
 
 const sizes = {
-    sm: 'h-7 w-7',
+    sm: 'h-7 w-7 text-xs',
     md: 'h-10 w-10',
     lg: 'h-16 w-16',
 };
@@ -25,7 +25,7 @@ export default function UserAvatar({
 
     return (
         <span
-            className={`flex shrink-0 items-center justify-center overflow-hidden border-2 border-[var(--border-color)] bg-[var(--bg-elevated)] font-mono font-bold leading-none text-[var(--text-primary)] ${sizes[size]} ${className}`}
+            className={`flex shrink-0 items-center justify-center overflow-hidden border border-border bg-[var(--bg-elevated)] font-bold leading-none text-ink ${sizes[size]} ${className}`}
         >
             {user.avatar_url && !imageFailed ? (
                 <img

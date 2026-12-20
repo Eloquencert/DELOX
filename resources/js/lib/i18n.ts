@@ -22,6 +22,10 @@ export function useTranslation() {
         );
     };
 
+    /** Picks the plural form (_one, _few, _many, _other) for the current language. */
+    const tCount = (key: string, count: number) =>
+        t(`${key}_${new Intl.PluralRules(locale).select(count)}`, { count });
+
     const formatDate = (value: string) => {
         const date = value.includes('T')
             ? new Date(value)
@@ -43,5 +47,5 @@ export function useTranslation() {
             minute: '2-digit',
         }).format(new Date(value));
 
-    return { locale, t, formatDate, formatDateTime };
+    return { locale, t, tCount, formatDate, formatDateTime };
 }

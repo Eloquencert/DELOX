@@ -1,6 +1,7 @@
 import Modal from '@/Components/Modal';
 import { useTranslation } from '@/lib/i18n';
 import { useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { FormEvent } from 'react';
 
 export default function CreateWorkspaceModal({
@@ -37,7 +38,7 @@ export default function CreateWorkspaceModal({
         <Modal show={show} onClose={closeModal} maxWidth="md">
             <form onSubmit={createWorkspace} className="p-6 sm:p-7">
                 <header>
-                    <h2 className="text-lg font-semibold text-ink">
+                    <h2 className="text-lg font-bold text-ink">
                         {t('dashboard.new_workspace')}
                     </h2>
                     <p className="mt-1 text-sm text-ink-muted">
@@ -56,12 +57,12 @@ export default function CreateWorkspaceModal({
                         maxLength={255}
                         required
                         autoFocus
-                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                     />
                     {form.errors.name && (
                         <span
                             role="alert"
-                            className="mt-1 block text-xs text-[#9f4633]"
+                            className="mt-1 block text-xs font-normal text-danger"
                         >
                             {form.errors.name}
                         </span>
@@ -73,16 +74,16 @@ export default function CreateWorkspaceModal({
                         type="button"
                         onClick={closeModal}
                         disabled={form.processing}
-                        className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body transition hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {t('common.cancel')}
                     </button>
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <span aria-hidden="true">+</span>
+                        <Plus size={16} aria-hidden="true" />
                         {form.processing
                             ? t('common.creating')
                             : t('dashboard.create_workspace')}

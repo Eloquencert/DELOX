@@ -32,7 +32,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             </div>
 
             {status && (
-                <div className="mb-4 rounded-xl bg-sage/20 px-4 py-3 text-sm font-medium text-[#25443c]">
+                <div className="mb-4 rounded-xl bg-highlight px-4 py-3 text-sm font-medium text-highlight-text">
                     {status}
                 </div>
             )}

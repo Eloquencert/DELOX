@@ -72,6 +72,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('projects.messages.index');
     Route::post('/projects/{project}/messages', [ProjectMessageController::class, 'store'])
         ->name('projects.messages.store');
+    Route::patch('/projects/{project}/messages/read', [ProjectMessageController::class, 'markRead'])
+        ->name('projects.messages.read');
 
     Route::post('/projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');

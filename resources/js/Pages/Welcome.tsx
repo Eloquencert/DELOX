@@ -12,6 +12,12 @@ import {
     Zap,
 } from 'lucide-react';
 
+const features = [
+    { icon: Users, label: 'welcome.made_for_teams' },
+    { icon: Zap, label: 'welcome.real_time' },
+    { icon: Clock3, label: 'welcome.less_busywork' },
+];
+
 export default function Welcome() {
     const { t } = useTranslation();
 
@@ -19,13 +25,12 @@ export default function Welcome() {
         <>
             <Head title={t('welcome.title')} />
             <div className="delox-grid-texture relative min-h-screen overflow-hidden bg-canvas text-ink">
-
                 <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-                    <header className="flex h-20 items-center justify-between border-b border-border/80">
+                    <header className="flex h-20 items-center justify-between border-b border-border">
                         <Link
                             href="/"
                             aria-label="delox"
-                            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                            className="-ml-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:-ml-4"
                         >
                             <ApplicationLogo className="h-8 w-24 sm:h-10 sm:w-32" />
                         </Link>
@@ -37,13 +42,13 @@ export default function Welcome() {
                             <ThemeToggle />
                             <Link
                                 href={route('login')}
-                                className="hidden rounded-xl px-2 py-2 text-sm font-semibold text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:inline-flex"
+                                className="hidden h-10 min-w-20 items-center justify-center rounded-xl px-2 text-sm font-semibold text-ink-body hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:inline-flex"
                             >
                                 {t('welcome.sign_in')}
                             </Link>
                             <Link
                                 href={route('register')}
-                                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-2.5 py-2 text-xs font-semibold text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
+                                className="hidden h-10 min-w-36 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-ink-body hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:inline-flex"
                             >
                                 {t('welcome.get_started')}
                                 <ArrowRight size={16} aria-hidden="true" />
@@ -52,29 +57,30 @@ export default function Welcome() {
                     </header>
 
                     <main>
-                        <section className="grid items-center gap-14 py-16 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:py-28">
-                            <div className="max-w-xl">
-                                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sage/40 bg-surface/70 px-3.5 py-2 text-xs font-semibold tracking-wide text-ink-body shadow-sm">
-                                    <span className="size-2 rounded-full bg-sage" />
+                        <section className="grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
+                            <div className="@container w-full min-w-0 max-w-xl">
+                                <div className="mb-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-body">
+                                    <span className="size-2 bg-highlight ring-1 ring-border" />
                                     {t('welcome.badge')}
                                 </div>
-                                <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-ink sm:text-5xl lg:text-6xl">
-                                    {t('welcome.hero_title_prefix')}{' '}
-                                    <span className="relative inline-block max-w-full whitespace-normal">
-                                        {t('welcome.hero_title_accent')}
-                                        <span
-                                            aria-hidden="true"
-                                            className="absolute -bottom-1 left-0 -z-10 h-3 w-full rounded-full bg-sand/50"
-                                        />
+                                <h1 className="text-[min(8.6cqi,3.25rem)] font-extrabold leading-[1.12] text-ink">
+                                    <span className="block whitespace-nowrap">
+                                        {t('welcome.hero_line_one')}
+                                    </span>
+                                    <span className="block whitespace-nowrap">
+                                        {t('welcome.hero_line_two')}
+                                    </span>
+                                    <span className="mt-1 block w-fit whitespace-nowrap bg-highlight px-[0.2em] text-highlight-text">
+                                        {t('welcome.hero_line_three')}
                                     </span>
                                 </h1>
-                                <p className="mt-6 max-w-lg text-base leading-7 text-ink-muted sm:text-lg">
+                                <p className="mt-6 min-h-28 max-w-lg text-base leading-7 text-ink-muted sm:min-h-21 sm:text-lg">
                                     {t('welcome.hero_description')}
                                 </p>
-                                <div className="mt-8 flex flex-wrap items-center gap-3">
+                                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                                     <Link
                                         href={route('register')}
-                                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-accent-text shadow-[0_8px_24px_rgba(143,168,155,0.28)] transition hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+                                        className="inline-flex h-12 min-w-60 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-accent-text hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                                     >
                                         {t('welcome.create_workspace')}
                                         <ArrowRight
@@ -82,41 +88,32 @@ export default function Welcome() {
                                             aria-hidden="true"
                                         />
                                     </Link>
-                                    <span className="inline-flex items-center gap-2 px-2 text-sm text-ink-muted">
-                                        <Check
-                                            size={15}
-                                            className="text-[#557c70]"
-                                            aria-hidden="true"
-                                        />
+                                    <Link
+                                        href={route('login')}
+                                        className="py-2 text-sm font-semibold text-ink underline underline-offset-4 hover:no-underline sm:hidden"
+                                    >
+                                        {t('welcome.sign_in')}
+                                    </Link>
+                                    <span className="hidden items-center gap-2 text-sm text-ink-muted sm:inline-flex">
+                                        <Check size={16} aria-hidden="true" />
                                         {t('welcome.simple_start')}
                                     </span>
                                 </div>
-                                <div className="mt-12 flex flex-wrap gap-x-6 gap-y-3 border-t border-border/80 pt-6 text-sm text-ink-muted">
-                                    <span className="inline-flex items-center gap-2">
-                                        <Users
-                                            size={16}
-                                            className="text-ink-body"
-                                            aria-hidden="true"
-                                        />
-                                        {t('welcome.made_for_teams')}
-                                    </span>
-                                    <span className="inline-flex items-center gap-2">
-                                        <Zap
-                                            size={16}
-                                            className="text-ink-body"
-                                            aria-hidden="true"
-                                        />
-                                        {t('welcome.real_time')}
-                                    </span>
-                                    <span className="inline-flex items-center gap-2">
-                                        <Clock3
-                                            size={16}
-                                            className="text-ink-body"
-                                            aria-hidden="true"
-                                        />
-                                        {t('welcome.less_busywork')}
-                                    </span>
-                                </div>
+                                <ul className="mt-10 grid gap-3 border-t border-border pt-6 text-sm text-ink-muted sm:grid-cols-3 sm:gap-4">
+                                    {features.map(({ icon: Icon, label }) => (
+                                        <li
+                                            key={label}
+                                            className="flex min-h-5 items-start gap-2 leading-5 sm:min-h-10"
+                                        >
+                                            <Icon
+                                                size={16}
+                                                className="mt-0.5 shrink-0 text-ink"
+                                                aria-hidden="true"
+                                            />
+                                            {t(label)}
+                                        </li>
+                                    ))}
+                                </ul>
                             </div>
 
                             <div className="relative mx-auto w-full max-w-2xl">
@@ -124,7 +121,7 @@ export default function Welcome() {
                             </div>
                         </section>
 
-                        <footer className="border-t border-border/80 py-8">
+                        <footer className="border-t border-border py-8">
                             <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
                                 <p className="text-sm font-medium text-ink-muted">
                                     {t('welcome.footer')}
@@ -135,19 +132,19 @@ export default function Welcome() {
                                 >
                                     <a
                                         href="#privacy"
-                                        className="transition hover:text-ink"
+                                        className="hover:text-ink"
                                     >
                                         {t('welcome.privacy')}
                                     </a>
                                     <a
                                         href="#terms"
-                                        className="transition hover:text-ink"
+                                        className="hover:text-ink"
                                     >
                                         {t('welcome.terms')}
                                     </a>
                                     <a
                                         href="mailto:hello@delox.app"
-                                        className="transition hover:text-ink"
+                                        className="hover:text-ink"
                                     >
                                         {t('welcome.contact')}
                                     </a>

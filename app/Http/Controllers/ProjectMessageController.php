@@ -7,8 +7,11 @@ namespace App\Http\Controllers;
 use App\Events\MessageSent;
 use App\Models\Message;
 use App\Models\Project;
+use App\Models\User;
+use App\Services\ChatNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjectMessageController extends Controller
 {
@@ -23,6 +26,7 @@ class ProjectMessageController extends Controller
             ->where('task_id', $taskId)
             ->with('user:id,name,avatar_path')
             ->latest()
+            ->orderByDesc('id')
             ->limit(50)
             ->get()
             ->reverse()
@@ -32,7 +36,7 @@ class ProjectMessageController extends Controller
         return response()->json(['messages' => $messages]);
     }
 
-    public function store(Request $request, Project $project): JsonResponse
+    public function store(Request $request, Project $project, ChatNotifier $chatNotifier): JsonResponse
     {
         $this->authorize('view', $project);
 
@@ -57,7 +61,27 @@ class ProjectMessageController extends Controller
 
         $message->load('user:id,name,avatar_path');
         broadcast(new MessageSent($message))->toOthers();
+        $chatNotifier->notify($message);
 
         return response()->json(['message' => $message->toChatPayload()], 201);
+    }
+
+    public function markRead(Request $request, Project $project, ChatNotifier $chatNotifier): Response
+    {
+        $this->authorize('view', $project);
+
+        $validated = $request->validate([
+            'task_id' => ['nullable', 'integer'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $chatNotifier->markRead(
+            $user,
+            $project,
+            isset($validated['task_id']) ? (int) $validated['task_id'] : null,
+        );
+
+        return response()->noContent();
     }
 }

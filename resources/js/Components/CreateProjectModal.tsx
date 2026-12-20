@@ -2,6 +2,7 @@ import Modal from '@/Components/Modal';
 import { useTranslation } from '@/lib/i18n';
 import { Workspace } from '@/types/delox';
 import { useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { FormEvent } from 'react';
 
 interface CreateProjectModalProps {
@@ -55,7 +56,7 @@ export default function CreateProjectModal({
         <Modal show={show} onClose={closeModal} maxWidth="lg">
             <form onSubmit={createProject} className="p-6 sm:p-7">
                 <header>
-                    <h2 className="text-lg font-semibold text-ink">
+                    <h2 className="text-lg font-bold text-ink">
                         {t('dashboard.create_project')}
                     </h2>
                     <p className="mt-1 text-sm text-ink-muted">
@@ -63,24 +64,24 @@ export default function CreateProjectModal({
                     </p>
                 </header>
 
-                <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+                <div className="mt-6 grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
                     <label className="block text-sm font-semibold text-ink-body">
                         {t('common.name')}
                         <input
                             value={form.data.name}
-                            placeholder={t('common.name_placeholder')}
+                            placeholder={t('common.project_name_placeholder')}
                             onChange={(event) =>
                                 form.setData('name', event.target.value)
                             }
                             maxLength={255}
                             required
                             autoFocus
-                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                         />
                         {form.errors.name && (
                             <span
                                 role="alert"
-                                className="mt-1 block text-xs text-[#9f4633]"
+                                className="mt-1 block text-xs font-normal text-danger"
                             >
                                 {form.errors.name}
                             </span>
@@ -101,12 +102,12 @@ export default function CreateProjectModal({
                             }
                             maxLength={6}
                             required
-                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle font-mono uppercase tabular-nums text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                            className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface font-mono uppercase tabular-nums placeholder:normal-case text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                         />
                         {form.errors.key && (
                             <span
                                 role="alert"
-                                className="mt-1 block text-xs text-[#9f4633]"
+                                className="mt-1 block text-xs font-normal text-danger"
                             >
                                 {form.errors.key}
                             </span>
@@ -124,12 +125,12 @@ export default function CreateProjectModal({
                         }
                         rows={3}
                         maxLength={10000}
-                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                        className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                     />
                     {form.errors.description && (
                         <span
                             role="alert"
-                            className="mt-1 block text-xs text-[#9f4633]"
+                            className="mt-1 block text-xs font-normal text-danger"
                         >
                             {form.errors.description}
                         </span>
@@ -141,16 +142,16 @@ export default function CreateProjectModal({
                         type="button"
                         onClick={closeModal}
                         disabled={form.processing}
-                        className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body transition hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {t('common.cancel')}
                     </button>
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <span aria-hidden="true">+</span>
+                        <Plus size={16} aria-hidden="true" />
                         {form.processing
                             ? t('common.creating')
                             : t('dashboard.create_project_button')}

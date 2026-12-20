@@ -34,9 +34,9 @@ export default function UpdateProfileInformation({
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-semibold text-ink">
+                <h1 className="text-lg font-bold text-ink">
                     {t('profile.information_heading')}
-                </h2>
+                </h1>
 
                 <p className="mt-1 text-sm text-ink-muted">
                     {t('profile.information_description')}
@@ -45,7 +45,7 @@ export default function UpdateProfileInformation({
 
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div>
-                    <InputLabel htmlFor="name" value={t('common.name')} />
+                    <InputLabel htmlFor="name" value={t('common.full_name')} />
 
                     <TextInput
                         id="name"
@@ -54,7 +54,6 @@ export default function UpdateProfileInformation({
                         placeholder={t('common.name_placeholder')}
                         onChange={(e) => setData('name', e.target.value)}
                         required
-                        isFocused
                         autoComplete="name"
                     />
 
@@ -67,7 +66,7 @@ export default function UpdateProfileInformation({
                     <TextInput
                         id="email"
                         type="email"
-                        className="mt-1 block w-full !bg-[var(--bg-surface)] dark:!bg-surface-subtle"
+                        className="mt-1 block w-full"
                         value={data.email}
                         placeholder={t('common.email_placeholder')}
                         onChange={(e) => setData('email', e.target.value)}
@@ -93,7 +92,7 @@ export default function UpdateProfileInformation({
                         </p>
 
                         {status === 'verification-link-sent' && (
-                            <div className="mt-2 text-sm font-medium text-[#41675d]">
+                            <div className="mt-2 text-sm font-medium text-ink">
                                 {t('profile.verification_sent')}
                             </div>
                         )}
@@ -101,11 +100,8 @@ export default function UpdateProfileInformation({
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton
-                        disabled={processing}
-                        className="delox-brutal-interactive rounded-none border-2 border-[var(--border-color)]"
-                    >
-                        SAVE CHANGES
+                    <PrimaryButton disabled={processing}>
+                        {t('board.save_changes')}
                     </PrimaryButton>
 
                     <Transition
@@ -115,7 +111,7 @@ export default function UpdateProfileInformation({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p                         className="text-sm text-ink-muted">
+                        <p className="text-sm text-ink-muted">
                             {t('common.saved')}
                         </p>
                     </Transition>

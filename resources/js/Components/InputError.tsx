@@ -7,8 +7,9 @@ export default function InputError({
 }: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
     return message ? (
         <p
+            role="alert"
             {...props}
-            className={'text-sm text-[#9f4633] ' + className}
+            className={'text-sm text-danger ' + className}
         >
             {message}
         </p>

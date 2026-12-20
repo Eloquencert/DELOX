@@ -25,11 +25,30 @@ if (reverbKey) {
         wssPort: Number(import.meta.env.VITE_REVERB_PORT || 8080),
         forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'https',
         enabledTransports: ['ws', 'wss'],
-        authEndpoint: '/broadcasting/auth',
-        csrfToken:
-            document
-                .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-                ?.content ?? null,
+        /**
+         * Logging in replaces the CSRF token without a page reload, so the one
+         * in the meta tag goes stale. Axios always sends the current cookie.
+         */
+        channelAuthorization: {
+            customHandler: (
+                {
+                    socketId,
+                    channelName,
+                }: { socketId: string; channelName: string },
+                callback: (
+                    error: Error | null,
+                    data: { auth: string; channel_data?: string } | null,
+                ) => void,
+            ) => {
+                window.axios
+                    .post('/broadcasting/auth', {
+                        socket_id: socketId,
+                        channel_name: channelName,
+                    })
+                    .then((response) => callback(null, response.data))
+                    .catch((error: Error) => callback(error, null));
+            },
+        },
     });
 
     window.axios.interceptors.request.use((config) => {

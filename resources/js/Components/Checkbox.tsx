@@ -9,7 +9,7 @@ export default function Checkbox({
             {...props}
             type="checkbox"
             className={
-                'rounded border-border-subtle text-sage shadow-sm focus:ring-accent-primary/40 ' +
+                'rounded border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ' +
                 className
             }
         />

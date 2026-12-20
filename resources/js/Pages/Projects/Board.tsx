@@ -2,12 +2,23 @@ import ActivityFeed from '@/Components/ActivityFeed';
 import BoardColumn from '@/Components/BoardColumn';
 import ProjectChatDrawer from '@/Components/Chat/ProjectChatDrawer';
 import Dropdown from '@/Components/Dropdown';
+import InputError from '@/Components/InputError';
+import Modal from '@/Components/Modal';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import Kbd from '@/Components/ui/Kbd';
 import { BoardSkeleton } from '@/Components/ui/SkeletonShimmer';
 import TaskDetailDrawer from '@/Components/TaskDetailDrawer';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useTranslation } from '@/lib/i18n';
+import { isDialogOpen, isPlainKey, isTyping } from '@/lib/shortcuts';
+import { useRealtimeReconnect } from '@/lib/useRealtimeReconnect';
 import { useBoardStore } from '@/stores/useBoardStore';
+import { useChatStore } from '@/stores/useChatStore';
+import { confirmAction } from '@/stores/useConfirmStore';
+import { PageProps } from '@/types';
 import {
+    AppNotification,
     BoardColumn as BoardColumnType,
     BoardTask,
     ProjectActivity,
@@ -21,6 +32,7 @@ import {
     DragOverlay,
     DragStartEvent,
     DragEndEvent,
+    KeyboardCode,
     KeyboardSensor,
     PointerSensor,
     useSensor,
@@ -31,11 +43,20 @@ import {
     sortableKeyboardCoordinates,
     horizontalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { Head, router, useForm, usePoll } from '@inertiajs/react';
+import { Head, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import axios from 'axios';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { History, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
+import {
+    History,
+    MessageSquare,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    SlidersHorizontal,
+    Trash2,
+    X,
+} from 'lucide-react';
 
 interface BoardPageProps {
     project: ProjectBoard;
@@ -44,6 +65,15 @@ interface BoardPageProps {
     members: User[];
     canManageProjects: boolean;
 }
+
+const toolbarButtonClasses =
+    'relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-2.5 text-sm font-semibold text-ink-body hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary';
+
+const fieldClasses =
+    'h-10 w-full min-w-0 rounded-xl border border-border bg-surface text-sm text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary';
+
+const badgeClasses =
+    'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-highlight px-1 text-[11px] font-bold tabular-nums text-highlight-text';
 
 interface TaskEvent {
     task: BoardTask;
@@ -73,6 +103,9 @@ export default function Board({
     canManageProjects,
 }: BoardPageProps) {
     const { t } = useTranslation();
+    const { notifications } = usePage<
+        PageProps<{ notifications: AppNotification[] }>
+    >().props;
     const boardColumns = useBoardStore((state) => state.columns);
     const activeTaskId = useBoardStore((state) => state.activeTaskId);
     const error = useBoardStore((state) => state.error);
@@ -98,7 +131,7 @@ export default function Board({
     const [creatingColumn, setCreatingColumn] = useState(false);
     const [editingProject, setEditingProject] = useState(false);
     const [activityOpen, setActivityOpen] = useState(false);
-    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const [boardHydrated, setBoardHydrated] = useState(false);
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [draggedColumnId, setDraggedColumnId] = useState<number | null>(null);
@@ -108,10 +141,10 @@ export default function Board({
     const [remoteHighlightedTaskIds, setRemoteHighlightedTaskIds] = useState<
         Set<number>
     >(new Set());
-    const [chatOpen, setChatOpen] = useState(false);
-    const [chatTaskId, setChatTaskId] = useState<number | null>(null);
-    const [chatUnread, setChatUnread] = useState(0);
-    const chatOpenRef = useRef(chatOpen);
+    const chatOpen = useChatStore((state) => state.projectId === project.id);
+    const chatTaskId = useChatStore((state) => state.taskId);
+    const openChat = useChatStore((state) => state.openChat);
+    const closeChat = useChatStore((state) => state.closeChat);
     const { start: startActivityPolling, stop: stopActivityPolling } = usePoll(
         30_000,
         { only: ['activities'] },
@@ -126,9 +159,18 @@ export default function Board({
         description: project.description ?? '',
     });
 
-    useEffect(() => {
-        chatOpenRef.current = chatOpen;
-    }, [chatOpen]);
+    useEffect(
+        () => () => {
+            if (useChatStore.getState().projectId === project.id) {
+                closeChat();
+            }
+        },
+        [closeChat, project.id],
+    );
+
+    useRealtimeReconnect(() =>
+        router.reload({ only: ['columns', 'activities'] }),
+    );
 
     useEffect(() => {
         setColumns(columns);
@@ -145,25 +187,21 @@ export default function Board({
         };
 
         const handleShortcut = (event: KeyboardEvent) => {
-            if (
-                event.target instanceof HTMLInputElement ||
-                event.target instanceof HTMLTextAreaElement ||
-                event.target instanceof HTMLSelectElement
-            ) {
+            if (isTyping(event) || isDialogOpen()) {
                 return;
             }
 
-            if (event.key.toLowerCase() === 'c') {
+            if (isPlainKey(event, 'KeyC')) {
                 event.preventDefault();
                 focusCreateTask();
-            } else if (event.key === '/') {
+            } else if (isPlainKey(event, 'Slash')) {
                 event.preventDefault();
-                document
-                    .querySelector<HTMLInputElement>('#task-search')
-                    ?.focus();
-            } else if (event.key === 'Escape') {
-                setActiveTaskId(null);
-                setEditingProject(false);
+                setFiltersOpen(true);
+                window.setTimeout(() => {
+                    document
+                        .querySelector<HTMLInputElement>('#task-search')
+                        ?.focus();
+                }, 0);
             }
         };
 
@@ -173,7 +211,7 @@ export default function Board({
             window.removeEventListener('delox:create-task', focusCreateTask);
             window.removeEventListener('keydown', handleShortcut);
         };
-    }, [setActiveTaskId]);
+    }, []);
 
     useEffect(() => {
         if (requestedTaskId === null) {
@@ -187,6 +225,10 @@ export default function Board({
 
         if (Number.isSafeInteger(taskId) && taskExists) {
             setActiveTaskId(taskId);
+
+            const url = new URL(window.location.href);
+            url.searchParams.delete('task_id');
+            window.history.replaceState(window.history.state, '', url);
         }
     }, [columns, requestedTaskId, setActiveTaskId]);
 
@@ -257,12 +299,7 @@ export default function Board({
             )
             .listen('.TaskCommentCreated', (event: CommentEvent) =>
                 addComment(event.comment),
-            )
-            .listen('.MessageSent', () => {
-                if (!chatOpenRef.current) {
-                    setChatUnread((count) => count + 1);
-                }
-            });
+            );
 
         const presenceChannel = echo.join(`presence-project.${project.id}`);
         presenceChannel
@@ -300,6 +337,11 @@ export default function Board({
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
         useSensor(KeyboardSensor, {
             coordinateGetter: sortableKeyboardCoordinates,
+            keyboardCodes: {
+                start: [KeyboardCode.Space],
+                cancel: [KeyboardCode.Esc],
+                end: [KeyboardCode.Space, KeyboardCode.Enter],
+            },
         }),
     );
 
@@ -309,9 +351,32 @@ export default function Board({
     );
     const selectedTask =
         allTasks.find((task) => task.id === activeTaskId) ?? null;
-    const selectedColumnName =
-        boardColumns.find((column) => column.id === selectedTask?.column_id)
-            ?.name ?? t('common.unknown');
+    const draggedTask =
+        allTasks.find((task) => task.id === draggedTaskId) ?? null;
+    const draggedColumn =
+        boardColumns.find((column) => column.id === draggedColumnId) ?? null;
+    const activeFilterCount =
+        (search.trim() ? 1 : 0) +
+        (priorityFilter !== 'all' ? 1 : 0) +
+        (assigneeFilter !== 'all' ? 1 : 0);
+
+    const unreadInChat = (taskId: number | null) =>
+        notifications
+            .filter(
+                ({ data, read_at }) =>
+                    read_at === null &&
+                    data.event === 'chat_message' &&
+                    data.project_id === project.id &&
+                    data.task_id === taskId,
+            )
+            .reduce((total, { data }) => total + (data.unread_count ?? 1), 0);
+    const unreadProjectMessages = unreadInChat(null);
+
+    const clearFilters = () => {
+        setSearch('');
+        setPriorityFilter('all');
+        setAssigneeFilter('all');
+    };
 
     const filteredColumns = useMemo(() => {
         const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -483,26 +548,33 @@ export default function Board({
             key: data.key.trim().toUpperCase(),
         }));
         projectForm.patch(route('projects.update', { project: project.id }), {
-            onSuccess: () => setEditingProject(false),
+            onSuccess: () => {
+                projectForm.setDefaults();
+                setEditingProject(false);
+            },
         });
     };
 
-    const deleteProject = () => {
-        if (
-            !window.confirm(
-                t('board.delete_project_confirm', { name: project.name }),
-            )
-        ) {
+    const deleteProject = async () => {
+        const confirmed = await confirmAction({
+            title: t('board.delete_project'),
+            message: t('board.delete_project_confirm', { name: project.name }),
+            confirmLabel: t('common.delete'),
+        });
+
+        if (confirmed) {
+            router.delete(route('projects.destroy', { project: project.id }));
+        }
+    };
+
+    const closeProjectForm = () => {
+        if (projectForm.processing) {
             return;
         }
 
-        router.delete(route('projects.destroy', { project: project.id }));
-    };
-
-    const openProjectChat = () => {
-        setChatTaskId(null);
-        setChatOpen(true);
-        setChatUnread(0);
+        projectForm.reset();
+        projectForm.clearErrors();
+        setEditingProject(false);
     };
 
     const openActivityFeed = () => {
@@ -515,22 +587,24 @@ export default function Board({
             <Head title={`${project.key} · ${project.name}`} />
 
             <main className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-canvas">
-                <header className="border-b border-border bg-surface/80 px-4 py-3 backdrop-blur-sm md:px-6 md:py-4">
-                    <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                        <span className="rounded-lg bg-sand/30 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-[#5a3626]">
+                <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 border-b border-border bg-surface px-4 py-3 md:px-6">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="hidden rounded-lg bg-surface-subtle px-2 py-1 font-mono text-xs font-semibold tabular-nums text-ink-body sm:inline">
                             {project.key}
                         </span>
-                        <h1 className="truncate text-lg font-semibold tracking-tight text-ink">
+                        <h1
+                            className="truncate text-lg font-bold normal-case text-ink"
+                            title={project.name}
+                        >
                             {project.name}
                         </h1>
-                        {activeViewers.length > 0 && (
-                            <div className="hidden items-center -space-x-2 sm:flex">
+                        {activeViewers.length > 1 && (
+                            <div className="hidden shrink-0 items-center -space-x-1.5 sm:flex">
                                 {activeViewers.slice(0, 4).map((viewer) => (
                                     <span
                                         key={viewer.id}
                                         title={viewer.name}
-                                        className="flex size-7 items-center justify-center rounded-full border-2 border-surface bg-accent-primary text-[9px] font-bold text-accent-text"
+                                        className="flex size-7 items-center justify-center rounded-full border border-border bg-surface-subtle text-[11px] font-bold text-ink-body"
                                     >
                                         {viewer.name.slice(0, 1).toUpperCase()}
                                     </span>
@@ -538,56 +612,33 @@ export default function Board({
                             </div>
                         )}
                     </div>
-                    <div className="hidden items-center gap-2 md:flex">
-                        <button
-                            type="button"
-                            onClick={openProjectChat}
-                            className="delox-brutal-interactive border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs font-bold"
-                        >
-                            {t('chat.button')} [{String(chatUnread).padStart(2, '0')}]
-                        </button>
-                        {canManageProjects && (
-                            <Dropdown>
-                                <Dropdown.Trigger>
-                                    <button
-                                        type="button"
-                                        className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-surface text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-                                        aria-label={t('board.edit_project')}
-                                    >
-                                        <MoreHorizontal size={18} aria-hidden="true" />
-                                    </button>
-                                </Dropdown.Trigger>
-                                <Dropdown.Content width="48" contentClasses="bg-surface py-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setEditingProject(true)}
-                                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm font-medium text-ink-body hover:bg-sand/15"
-                                    >
-                                        <Pencil size={15} aria-hidden="true" />
-                                        {t('board.edit_project')}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={deleteProject}
-                                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm font-medium text-[#9f4633] hover:bg-[#c96a50]/10 dark:text-[#f87171]"
-                                    >
-                                        <Trash2 size={15} aria-hidden="true" />
-                                        {t('board.delete_project')}
-                                    </button>
-                                </Dropdown.Content>
-                            </Dropdown>
-                        )}
-                        <label htmlFor="task-search" className="sr-only">
-                            {t('common.search_tasks')}
-                        </label>
-                        <input
-                            id="task-search"
-                            type="search"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder={t('common.search_tasks_placeholder')}
-                            className="w-44 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                        />
+
+                    <div
+                        className={`${filtersOpen ? 'grid' : 'hidden'} order-last w-full grid-cols-2 gap-2 lg:order-none lg:flex lg:w-auto`}
+                    >
+                        <div className="relative col-span-2 lg:w-44">
+                            <input
+                                id="task-search"
+                                type="search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                aria-label={t('common.search_tasks')}
+                                placeholder={t(
+                                    'common.search_tasks_placeholder',
+                                )}
+                                className={`peer ${fieldClasses}`}
+                            />
+                            {search === '' && (
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-y-0 right-2 hidden items-center peer-focus:hidden lg:flex"
+                                >
+                                    <Kbd>/</Kbd>
+                                </span>
+                            )}
+                        </div>
                         <select
                             value={priorityFilter}
                             onChange={(event) =>
@@ -596,29 +647,32 @@ export default function Board({
                                 )
                             }
                             aria-label={t('common.filter_priority')}
-                            className="rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                            className={`${fieldClasses} lg:w-40`}
                         >
                             <option value="all">
-                                {t('board.priority_filter', { value: t('common.all') })}
+                                {t('board.priority_filter', {
+                                    value: t('common.all').toLowerCase(),
+                                })}
                             </option>
                             {(['urgent', 'high', 'medium', 'low'] as const).map(
                                 (priority) => (
                                     <option key={priority} value={priority}>
-                                        {t('board.priority_filter', { value: t(`board.priority_${priority}`) })}
+                                        {t('board.priority_filter', {
+                                            value: t(
+                                                `board.priority_${priority}`,
+                                            ),
+                                        })}
                                     </option>
                                 ),
                             )}
                         </select>
-                        <label htmlFor="assignee-filter" className="sr-only">
-                            {t('common.filter_assignee')}
-                        </label>
                         <select
-                            id="assignee-filter"
                             value={assigneeFilter}
                             onChange={(event) =>
                                 setAssigneeFilter(event.target.value)
                             }
-                            className="max-w-40 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                            aria-label={t('common.filter_assignee')}
+                            className={`${fieldClasses} lg:w-40`}
                         >
                             <option value="all">
                                 {t('common.all_assignees')}
@@ -632,39 +686,101 @@ export default function Board({
                                 {t('common.unassigned')}
                             </option>
                         </select>
+                        {activeFilterCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={clearFilters}
+                                title={t('common.clear_filters')}
+                                className={`${toolbarButtonClasses} col-span-2`}
+                            >
+                                <X size={16} aria-hidden="true" />
+                                <span className="lg:sr-only">
+                                    {t('common.clear_filters')}
+                                </span>
+                            </button>
+                        )}
                     </div>
-                    <div className="flex items-center gap-2 md:hidden">
+
+                    <div className="flex shrink-0 items-center gap-2">
                         <button
                             type="button"
-                            onClick={openProjectChat}
-                            className="rounded-xl border border-border px-3 py-2 font-mono text-xs font-bold text-ink-body"
+                            onClick={() => setFiltersOpen((open) => !open)}
+                            aria-label={t('common.filters')}
+                            aria-expanded={filtersOpen}
+                            className={`${toolbarButtonClasses} lg:hidden`}
                         >
-                            {t('chat.button')} [{String(chatUnread).padStart(2, '0')}]
+                            <SlidersHorizontal size={16} aria-hidden="true" />
+                            <span className="hidden sm:inline">
+                                {t('common.filters')}
+                            </span>
+                            {activeFilterCount > 0 && (
+                                <span className={badgeClasses}>
+                                    {activeFilterCount}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={openActivityFeed}
+                            aria-label={t('common.activity')}
+                            title={t('common.activity')}
+                            className={toolbarButtonClasses}
+                        >
+                            <History size={16} aria-hidden="true" />
+                            <span className="hidden xl:inline">
+                                {t('common.activity')}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => openChat(project.id, null)}
+                            aria-label={t('chat.button')}
+                            title={t('chat.button')}
+                            className={toolbarButtonClasses}
+                        >
+                            <MessageSquare size={16} aria-hidden="true" />
+                            <span className="hidden sm:inline">
+                                {t('chat.button')}
+                            </span>
+                            {unreadProjectMessages > 0 && (
+                                <span className={badgeClasses}>
+                                    {unreadProjectMessages > 99
+                                        ? '99+'
+                                        : unreadProjectMessages}
+                                </span>
+                            )}
                         </button>
                         {canManageProjects && (
                             <Dropdown>
                                 <Dropdown.Trigger>
                                     <button
                                         type="button"
-                                        className="inline-flex size-9 items-center justify-center rounded-xl border border-border text-ink-body"
+                                        className={toolbarButtonClasses}
                                         aria-label={t('board.project_actions')}
+                                        title={t('board.project_actions')}
                                     >
-                                        <MoreHorizontal size={18} aria-hidden="true" />
+                                        <MoreHorizontal
+                                            size={18}
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                 </Dropdown.Trigger>
-                                <Dropdown.Content width="48" contentClasses="bg-surface py-1">
+                                <Dropdown.Content
+                                    width="48"
+                                    contentClasses="bg-surface py-1"
+                                >
                                     <button
                                         type="button"
                                         onClick={() => setEditingProject(true)}
-                                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm font-medium text-ink-body hover:bg-sand/15"
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-ink-body hover:bg-surface-subtle"
                                     >
                                         <Pencil size={15} aria-hidden="true" />
                                         {t('board.edit_project')}
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={deleteProject}
-                                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm font-medium text-[#9f4633] hover:bg-[#c96a50]/10 dark:text-[#f87171]"
+                                        onClick={() => void deleteProject()}
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-danger hover:bg-danger hover:text-danger-text"
                                     >
                                         <Trash2 size={15} aria-hidden="true" />
                                         {t('board.delete_project')}
@@ -672,108 +788,26 @@ export default function Board({
                                 </Dropdown.Content>
                             </Dropdown>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => setMobileFiltersOpen((open) => !open)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-ink-body"
-                            aria-expanded={mobileFiltersOpen}
-                        >
-                            {t('common.filters')}
-                            {(search.trim() ||
-                                priorityFilter !== 'all' ||
-                                assigneeFilter !== 'all') && (
-                                <span className="flex size-5 items-center justify-center rounded-full bg-sage/30 text-[10px]">
-                                    {(search.trim() ? 1 : 0) +
-                                        (priorityFilter !== 'all' ? 1 : 0) +
-                                        (assigneeFilter !== 'all' ? 1 : 0)}
-                                </span>
-                            )}
-                        </button>
                     </div>
-                    </div>
-
-                    {mobileFiltersOpen && (
-                        <div className="mt-3 grid gap-2 border-t border-border pt-3 md:hidden">
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder={t('common.search_tasks_placeholder')}
-                                className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body"
-                            />
-                            <div className="grid grid-cols-2 gap-2">
-                                <select
-                                    value={priorityFilter}
-                                    onChange={(event) =>
-                                        setPriorityFilter(
-                                            event.target.value as TaskPriority | 'all',
-                                        )
-                                    }
-                                    className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body"
-                                    aria-label={t('common.filter_priority')}
-                                >
-                                    <option value="all">{t('board.priority_filter', { value: t('common.all') })}</option>
-                                    {(['urgent', 'high', 'medium', 'low'] as const).map(
-                                        (priority) => (
-                                            <option key={priority} value={priority}>
-                                                {t('board.priority_filter', { value: t(`board.priority_${priority}`) })}
-                                            </option>
-                                        ),
-                                    )}
-                                </select>
-                                <select
-                                    value={assigneeFilter}
-                                    onChange={(event) =>
-                                        setAssigneeFilter(event.target.value)
-                                    }
-                                    className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body"
-                                >
-                                    <option value="all">{t('common.all_assignees')}</option>
-                                    {members.map((member) => (
-                                        <option key={member.id} value={member.id}>
-                                            {member.name}
-                                        </option>
-                                    ))}
-                                    <option value="unassigned">{t('common.unassigned')}</option>
-                                </select>
-                            </div>
-                        </div>
-                    )}
                 </header>
 
                 {error && (
                     <div
                         role="alert"
-                        className="flex items-center justify-between gap-3 border-b border-[#c96a50]/30 bg-[#c96a50]/10 px-6 py-3 text-sm text-[#8f3822]"
+                        className="flex shrink-0 items-center justify-between gap-3 border-b border-danger bg-danger/10 px-4 py-2 text-sm text-ink md:px-6"
                     >
                         {t(error)}
                         <button
                             type="button"
                             onClick={clearError}
-                            className="font-medium underline"
+                            className="shrink-0 py-1 font-semibold underline underline-offset-4"
                         >
                             {t('common.dismiss')}
                         </button>
                     </div>
                 )}
 
-                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-0 py-4 md:p-6">
-                    <div className="flex items-center justify-between gap-4 px-4 md:px-0">
-                        <p className="hidden text-xs text-ink-muted md:block">
-                            {t('board.keep_moving')}
-                        </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={openActivityFeed}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-ink-body transition hover:border-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                            >
-                                <History size={15} aria-hidden="true" />
-                                {t('common.activity')}
-                            </button>
-                        </div>
-                    </div>
-
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-4 md:pb-2">
                     <DndContext
                         sensors={canManageProjects ? sensors : []}
                         collisionDetection={closestCorners}
@@ -793,14 +827,16 @@ export default function Board({
                             )}
                             strategy={horizontalListSortingStrategy}
                         >
-                            <div className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-4 pb-4 snap-x snap-mandatory md:gap-4 md:px-0 md:snap-none">
-                                {filteredColumns.map((column) => (
+                            <div className="flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto scroll-px-4 px-4 pb-3 md:snap-none md:gap-4 md:px-6">
+                                {filteredColumns.map((column, index) => (
                                     <BoardColumn
                                         key={column.id}
                                         column={column}
                                         projectId={project.id}
                                         projectKey={project.key}
                                         canManage={canManageProjects}
+                                        isFirst={index === 0}
+                                        isFiltered={activeFilterCount > 0}
                                         onOpenTask={(task) =>
                                             setActiveTaskId(task.id)
                                         }
@@ -809,26 +845,27 @@ export default function Board({
                                         }
                                     />
                                 ))}
+                                {boardColumns.length === 0 && (
+                                    <p className="shrink-0 rounded-2xl border border-dashed border-border p-5 text-sm text-ink-muted">
+                                        {t('board.no_columns')}
+                                    </p>
+                                )}
                                 {canManageProjects && (
                                     <form
                                         onSubmit={createColumn}
-                                        className="flex w-[82vw] shrink-0 snap-start items-center gap-2 rounded-2xl border border-dashed border-sage/60 bg-surface p-3 md:w-72"
+                                        className="flex w-[82vw] shrink-0 snap-start items-center gap-2 rounded-2xl border border-dashed border-border p-2 md:w-72"
                                     >
-                                        <label
-                                            htmlFor="new-column-name"
-                                            className="sr-only"
-                                        >
-                                            {t('board.new_column')}
-                                        </label>
                                         <input
-                                            id="new-column-name"
                                             value={newColumnName}
                                             onChange={(event) =>
-                                                setNewColumnName(event.target.value)
+                                                setNewColumnName(
+                                                    event.target.value,
+                                                )
                                             }
+                                            aria-label={t('board.new_column')}
                                             placeholder={t('board.new_column')}
                                             maxLength={100}
-                                            className="min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70"
+                                            className={`${fieldClasses} flex-1`}
                                         />
                                         <button
                                             type="submit"
@@ -836,29 +873,14 @@ export default function Board({
                                                 creatingColumn ||
                                                 !newColumnName.trim()
                                             }
-                                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-accent-text disabled:cursor-not-allowed disabled:opacity-55"
+                                            aria-label={t('board.add_column')}
+                                            title={t('board.add_column')}
+                                            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-accent-text hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-transparent disabled:text-ink-muted"
                                         >
-                                            <span aria-hidden="true">+</span>
-                                            {t('board.add_column')}
+                                            <Plus size={16} aria-hidden="true" />
                                         </button>
                                     </form>
                                 )}
-                                {boardColumns.length === 0 && (
-                                    <p className="rounded-2xl border border-dashed border-sage/60 bg-surface/60 p-6 text-sm text-ink-muted">
-                                        {t('board.no_columns')}
-                                    </p>
-                                )}
-                                {boardColumns.length > 0 &&
-                                    filteredColumns.every(
-                                        (column) => column.tasks.length === 0,
-                                    ) &&
-                                    (search.trim() ||
-                                        priorityFilter !== 'all' ||
-                                        assigneeFilter !== 'all') && (
-                                        <p className="w-72 shrink-0 rounded-2xl border border-dashed border-border bg-surface/60 p-6 text-sm text-ink-muted">
-                                            {t('board.no_search_results')}
-                                        </p>
-                                    )}
                             </div>
                         </SortableContext>
                         )}
@@ -870,39 +892,23 @@ export default function Board({
                                 easing: 'ease-out',
                             }}
                         >
-                            {draggedTaskId !== null
-                                ? (() => {
-                                      const task = boardColumns
-                                          .flatMap((column) => column.tasks)
-                                          .find(
-                                              (item) =>
-                                                  item.id === draggedTaskId,
-                                          );
-
-                                      return task ? (
-                                          <div className="w-80 rotate-2 rounded-xl border-2 border-[#06151E] bg-surface p-3.5 shadow-2xl dark:border-[#F1E9E1]">
-                                              <p className="text-sm font-semibold text-ink">
-                                                  {task.title}
-                                              </p>
-                                          </div>
-                                      ) : null;
-                                  })()
-                                : draggedColumnId !== null
-                                  ? (() => {
-                                        const column = boardColumns.find(
-                                            (item) =>
-                                                item.id === draggedColumnId,
-                                        );
-
-                                        return column ? (
-                                            <div className="w-80 rotate-2 rounded-2xl border-2 border-[#06151E] bg-surface-subtle p-4 shadow-2xl dark:border-[#F1E9E1]">
-                                                <p className="text-sm font-semibold text-ink">
-                                                    {column.name}
-                                                </p>
-                                            </div>
-                                        ) : null;
-                                    })()
-                                  : null}
+                            {draggedTask && (
+                                <div className="w-full rotate-2 rounded-xl border border-ink bg-surface p-3.5 shadow-2xl">
+                                    <p className="font-mono text-xs text-ink-muted">
+                                        {project.key}-{draggedTask.number}
+                                    </p>
+                                    <p className="mt-2 text-sm font-medium leading-5 text-ink">
+                                        {draggedTask.title}
+                                    </p>
+                                </div>
+                            )}
+                            {draggedColumn && (
+                                <div className="w-72 rotate-1 rounded-2xl border border-ink bg-surface-subtle p-4 shadow-2xl">
+                                    <p className="text-sm font-bold text-ink">
+                                        {draggedColumn.name}
+                                    </p>
+                                </div>
+                            )}
                         </DragOverlay>,
                         document.body,
                     )}
@@ -923,155 +929,130 @@ export default function Board({
 
             <TaskDetailDrawer
                 task={selectedTask}
+                columns={boardColumns}
                 members={members}
                 projectKey={project.key}
-                columnName={selectedColumnName}
                 canManage={canManageProjects}
+                unreadChatMessages={
+                    selectedTask ? unreadInChat(selectedTask.id) : 0
+                }
                 onClose={() => setActiveTaskId(null)}
                 onTaskUpdated={updateTask}
+                onTaskMoved={(taskId, columnId) =>
+                    void moveTask(taskId, columnId, Number.MAX_SAFE_INTEGER)
+                }
                 onTaskDeleted={removeTask}
                 onCommentAdded={addComment}
                 onOpenChat={(task) => {
-                    setChatTaskId(task.id);
-                    setChatOpen(true);
-                    setChatUnread(0);
+                    openChat(project.id, task.id);
                     setActiveTaskId(null);
                 }}
             />
 
-            <ProjectChatDrawer
-                open={chatOpen}
-                projectId={project.id}
-                projectKey={project.key}
-                taskId={chatTaskId}
-                taskNumber={
-                    chatTaskId === null
-                        ? null
-                        : boardColumns
-                              .flatMap((column) => column.tasks)
-                              .find((task) => task.id === chatTaskId)?.number ??
-                          null
-                }
-                onClose={() => setChatOpen(false)}
-            />
-
-            {editingProject && (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]"
-                    role="presentation"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setEditingProject(false);
-                        }
-                    }}
-                >
-                    <section
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="edit-project-title"
-                        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl"
-                    >
-                        <header className="mb-5 flex items-start justify-between gap-4">
-                            <div>
-                                <h2
-                                    id="edit-project-title"
-                                    className="text-lg font-semibold text-ink"
-                                >
-                                    {t('board.project_edit_title')}
-                                </h2>
-                                <p className="mt-1 text-sm text-ink-muted">
-                                    {t('board.project_edit_description')}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setEditingProject(false)}
-                                className="rounded-lg p-2 text-ink-muted transition hover:bg-surface-subtle hover:text-ink"
-                                aria-label={t('common.close')}
-                            >
-                                <X size={18} aria-hidden="true" />
-                            </button>
-                        </header>
-                        <form onSubmit={saveProject} className="space-y-4">
-                            <label className="block text-sm font-semibold text-ink-body">
-                                {t('common.name')}
-                                <input
-                                    value={projectForm.data.name}
-                                    placeholder={t('common.name_placeholder')}
-                                    onChange={(event) =>
-                                        projectForm.setData('name', event.target.value)
-                                    }
-                                    maxLength={255}
-                                    required
-                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                />
-                                {projectForm.errors.name && (
-                                    <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
-                                        {projectForm.errors.name}
-                                    </span>
-                                )}
-                            </label>
-                            <label className="block text-sm font-semibold text-ink-body">
-                                {t('common.key')}
-                                <input
-                                    value={projectForm.data.key}
-                                    placeholder={t('common.key_placeholder')}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'key',
-                                            event.target.value.toUpperCase().slice(0, 6),
-                                        )
-                                    }
-                                    maxLength={6}
-                                    required
-                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle font-mono uppercase tabular-nums text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                />
-                                {projectForm.errors.key && (
-                                    <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
-                                        {projectForm.errors.key}
-                                    </span>
-                                )}
-                            </label>
-                            <label className="block text-sm font-semibold text-ink-body">
-                                {t('common.description')}
-                                <textarea
-                                    value={projectForm.data.description}
-                                    placeholder={t('common.description_placeholder')}
-                                    onChange={(event) =>
-                                        projectForm.setData('description', event.target.value)
-                                    }
-                                    rows={3}
-                                    maxLength={10000}
-                                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                />
-                                {projectForm.errors.description && (
-                                    <span role="alert" className="mt-1 block text-xs text-[#9f4633]">
-                                        {projectForm.errors.description}
-                                    </span>
-                                )}
-                            </label>
-                            <footer className="flex justify-end gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setEditingProject(false)}
-                                    className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-ink-body transition hover:bg-surface-subtle"
-                                >
-                                    {t('common.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={projectForm.processing}
-                                    className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {projectForm.processing
-                                        ? t('common.saving')
-                                        : t('board.save_changes')}
-                                </button>
-                            </footer>
-                        </form>
-                    </section>
-                </div>
+            {chatOpen && (
+                <ProjectChatDrawer
+                    projectId={project.id}
+                    projectName={project.name}
+                    projectKey={project.key}
+                    taskId={chatTaskId}
+                    taskNumber={
+                        allTasks.find((task) => task.id === chatTaskId)
+                            ?.number ?? null
+                    }
+                    onSelectChat={(taskId) => openChat(project.id, taskId)}
+                    onClose={closeChat}
+                />
             )}
+
+            <Modal show={editingProject} onClose={closeProjectForm} maxWidth="lg">
+                <form onSubmit={saveProject} className="p-6 sm:p-7">
+                    <h2 className="text-lg font-bold text-ink">
+                        {t('board.project_edit_title')}
+                    </h2>
+                    <p className="mt-1 text-sm text-ink-muted">
+                        {t('board.project_edit_description')}
+                    </p>
+                    <div className="mt-6 grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+                        <label className="block text-sm font-semibold text-ink-body">
+                            {t('common.name')}
+                            <input
+                                value={projectForm.data.name}
+                                placeholder={t(
+                                    'common.project_name_placeholder',
+                                )}
+                                onChange={(event) =>
+                                    projectForm.setData(
+                                        'name',
+                                        event.target.value,
+                                    )
+                                }
+                                maxLength={255}
+                                required
+                                className={`mt-1.5 ${fieldClasses}`}
+                            />
+                            <InputError
+                                message={projectForm.errors.name}
+                                className="mt-1 font-normal"
+                            />
+                        </label>
+                        <label className="block text-sm font-semibold text-ink-body">
+                            {t('common.key')}
+                            <input
+                                value={projectForm.data.key}
+                                placeholder={t('common.key_placeholder')}
+                                onChange={(event) =>
+                                    projectForm.setData(
+                                        'key',
+                                        event.target.value
+                                            .toUpperCase()
+                                            .slice(0, 6),
+                                    )
+                                }
+                                maxLength={6}
+                                required
+                                className={`mt-1.5 font-mono uppercase tabular-nums placeholder:normal-case ${fieldClasses}`}
+                            />
+                            <InputError
+                                message={projectForm.errors.key}
+                                className="mt-1 font-normal"
+                            />
+                        </label>
+                    </div>
+                    <label className="mt-4 block text-sm font-semibold text-ink-body">
+                        {t('common.description')}
+                        <textarea
+                            value={projectForm.data.description}
+                            placeholder={t('common.description_placeholder')}
+                            onChange={(event) =>
+                                projectForm.setData(
+                                    'description',
+                                    event.target.value,
+                                )
+                            }
+                            rows={3}
+                            maxLength={10000}
+                            className="mt-1.5 w-full rounded-xl border border-border bg-surface text-sm text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
+                        />
+                        <InputError
+                            message={projectForm.errors.description}
+                            className="mt-1 font-normal"
+                        />
+                    </label>
+                    <footer className="mt-6 flex justify-end gap-2">
+                        <SecondaryButton
+                            onClick={closeProjectForm}
+                            disabled={projectForm.processing}
+                        >
+                            {t('common.cancel')}
+                        </SecondaryButton>
+                        <PrimaryButton disabled={projectForm.processing}>
+                            {projectForm.processing
+                                ? t('common.saving')
+                                : t('board.save_changes')}
+                        </PrimaryButton>
+                    </footer>
+                </form>
+            </Modal>
         </AuthenticatedLayout>
     );
 }

@@ -7,11 +7,11 @@ export default function SkeletonShimmer({
 }) {
     return (
         <div
-            className={`relative overflow-hidden rounded-xl bg-delox-stone/35 dark:bg-[#132F40] ${className}`}
+            className={`relative overflow-hidden rounded-xl bg-ink/10 ${className}`}
             aria-hidden="true"
         >
             <motion.div
-                className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-delox-cream/70 to-transparent dark:via-[#1A3B4F]/70"
+                className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-surface/60 to-transparent"
                 initial={{ x: '-120%' }}
                 animate={{ x: '240%' }}
                 transition={{
@@ -26,14 +26,14 @@ export default function SkeletonShimmer({
 
 export function BoardSkeleton() {
     return (
-        <div className="grid min-w-max grid-cols-4 gap-4 px-6">
+        <div className="grid min-w-max grid-cols-4 gap-4 px-4 md:px-6">
             {[0, 1, 2, 3].map((column) => (
                 <div
                     key={column}
-                    className="w-80 space-y-3 rounded-2xl border border-border bg-surface-subtle p-3"
+                    className="w-72 space-y-3 rounded-2xl border border-border bg-surface-subtle p-3"
                 >
                     <SkeletonShimmer className="h-5 w-28" />
-                    {[0, 1, 2, (column % 2)].map((card) => (
+                    {[0, 1, 2].map((card) => (
                         <SkeletonShimmer
                             key={card}
                             className="h-24 w-full"

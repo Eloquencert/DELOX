@@ -12,10 +12,10 @@ import {
 import { memo } from 'react';
 
 const priorityStyles: Record<BoardTask['priority'], string> = {
-    low: 'border-[#4f6d66] bg-[#dce8e3] text-[#203a34] dark:border-[#9fbab3] dark:bg-[#17332f] dark:text-[#dfeee9]',
-    medium: 'border-[#776e61] bg-[#ece7df] text-[#463f36] dark:border-[#cdc3b5] dark:bg-[#39352f] dark:text-[#f1ece5]',
-    high: 'border-[#8a5a27] bg-[#f2dfc6] text-[#603b16] dark:border-[#e1b678] dark:bg-[#4a3521] dark:text-[#f7ddb8]',
-    urgent: 'border-[#9c2f24] bg-[#f5d9d5] text-[#74241b] dark:border-[#f08a7d] dark:bg-[#4c2522] dark:text-[#ffd7d2]',
+    low: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200',
+    medium: 'bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300',
+    high: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
+    urgent: 'bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-300',
 };
 
 const priorityIcons = {
@@ -43,9 +43,7 @@ function TaskCard({
     const { t, formatDate } = useTranslation();
     const PriorityIcon = priorityIcons[task.priority];
     const today = new Intl.DateTimeFormat('en-CA').format(new Date());
-    const isOverdue =
-        task.due_date !== null &&
-        task.due_date < today;
+    const isOverdue = task.due_date !== null && task.due_date < today;
     const {
         attributes,
         listeners,
@@ -70,12 +68,14 @@ function TaskCard({
             onClick={() => onOpen(task)}
             {...attributes}
             {...listeners}
-            className={`w-full min-w-0 max-w-full touch-none break-words cursor-grab rounded-xl border border-border-subtle bg-surface p-3.5 text-left shadow-[0_1px_4px_rgba(31,36,33,0.03)] transition-all hover:border-sage hover:shadow-[0_4px_12px_rgba(31,36,33,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary active:cursor-grabbing ${
+            className={`w-full min-w-0 max-w-full shrink-0 break-words rounded-xl border border-border bg-surface p-3.5 text-left hover:border-ink hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+                canDrag ? 'cursor-grab active:cursor-grabbing' : ''
+            } ${
                 isDragging
-                    ? 'cursor-grabbing border-dashed opacity-30'
+                    ? 'border-dashed opacity-30'
                     : highlighted
-                      ? 'remote-update-pulse border-accent-primary'
-                    : ''
+                      ? 'remote-update-pulse'
+                      : ''
             }`}
             aria-label={t('board.open_task', {
                 task: `${projectKey}-${task.number}`,
@@ -83,50 +83,50 @@ function TaskCard({
             })}
         >
             <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="font-mono text-xs tracking-wide tabular-nums text-ink opacity-75">
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
                     {projectKey}-{task.number}
                 </span>
                 <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize tracking-wide ${priorityStyles[task.priority]}`}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${priorityStyles[task.priority]}`}
                 >
                     <PriorityIcon
-                        size={11}
+                        size={12}
                         strokeWidth={2.25}
                         aria-hidden="true"
                     />
-                    {t(`board.priority_${task.priority}`)}
+                    <span className="inline-block first-letter:uppercase">
+                        {t(`board.priority_${task.priority}`)}
+                    </span>
                 </span>
             </div>
             <p className="text-sm font-medium leading-5 text-ink">
                 {task.title}
             </p>
-            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-muted">
-                <div className="flex items-center gap-3">
-                    {task.due_date && (
-                        <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 tabular-nums ${
-                                isOverdue
-                                    ? 'border-[#9c2f24] bg-[#f5d9d5] text-[#74241b] dark:border-[#f08a7d] dark:bg-[#4c2522] dark:text-[#ffd7d2]'
-                                    : 'border-[#776e61] bg-[#ece7df] text-[#463f36] dark:border-[#cdc3b5] dark:bg-[#39352f] dark:text-[#f1ece5]'
-                            }`}
-                        >
-                            <CalendarDays size={13} aria-hidden="true" />
-                            {formatDate(task.due_date)}
-                        </span>
-                    )}
-                    {task.comments.length > 0 && (
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                            <MessageSquare size={13} aria-hidden="true" />
-                            {task.comments.length}
+            {(task.due_date || task.comments.length > 0 || task.assignee) && (
+                <div className="mt-3 flex min-h-7 items-center justify-between gap-2 text-xs text-ink-muted">
+                    <div className="flex items-center gap-3">
+                        {task.due_date && (
+                            <span
+                                className={`inline-flex items-center gap-1 tabular-nums ${isOverdue ? 'font-semibold text-danger' : ''}`}
+                            >
+                                <CalendarDays size={14} aria-hidden="true" />
+                                {formatDate(task.due_date)}
+                            </span>
+                        )}
+                        {task.comments.length > 0 && (
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                                <MessageSquare size={14} aria-hidden="true" />
+                                {task.comments.length}
+                            </span>
+                        )}
+                    </div>
+                    {task.assignee && (
+                        <span title={task.assignee.name}>
+                            <UserAvatar user={task.assignee} size="sm" />
                         </span>
                     )}
                 </div>
-                {task.assignee && (
-                    <span title={task.assignee.name}>
-                        <UserAvatar user={task.assignee} size="sm" />
-                    </span>
-                )}
-            </div>
+            )}
         </button>
     );
 }

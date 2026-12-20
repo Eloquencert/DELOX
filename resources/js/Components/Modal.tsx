@@ -37,7 +37,8 @@ export default function Modal({
             <Dialog
                 as="div"
                 id="modal"
-                className="fixed inset-0 z-50 flex transform items-center overflow-y-auto px-4 py-6 transition-all sm:px-0"
+                data-modal
+                className="fixed inset-0 z-[80] flex transform items-center justify-center overflow-y-auto px-4 py-6 transition-all"
                 onClose={close}
             >
                 <TransitionChild
@@ -48,7 +49,7 @@ export default function Modal({
                     leaveFrom="opacity-100"
                     leaveTo="opacity-0"
                 >
-                    <div className="absolute inset-0 z-0 bg-ink/35 backdrop-blur-sm" />
+                    <div className="fixed inset-0 z-0 bg-black/50" />
                 </TransitionChild>
 
                 <TransitionChild
@@ -60,7 +61,7 @@ export default function Modal({
                     leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                 >
                     <DialogPanel
-                        className={`relative z-10 mb-6 transform overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_48px_rgba(31,36,33,0.16)] transition-all sm:mx-auto sm:w-full ${maxWidthClass}`}
+                        className={`relative z-10 my-auto w-full transform overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl transition-all ${maxWidthClass}`}
                     >
                         {children}
                     </DialogPanel>

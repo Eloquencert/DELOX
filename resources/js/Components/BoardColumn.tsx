@@ -1,8 +1,14 @@
 import TaskCard from '@/Components/TaskCard';
+import Kbd from '@/Components/ui/Kbd';
 import { useTranslation } from '@/lib/i18n';
 import { useBoardStore } from '@/stores/useBoardStore';
+import { confirmAction } from '@/stores/useConfirmStore';
 import { BoardColumn as BoardColumnType, BoardTask } from '@/types/delox';
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+    SortableContext,
+    useSortable,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import axios from 'axios';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
@@ -13,6 +19,8 @@ interface BoardColumnProps {
     projectId: number;
     projectKey: string;
     canManage: boolean;
+    isFirst: boolean;
+    isFiltered: boolean;
     onOpenTask: (task: BoardTask) => void;
     highlightedTaskIds?: Set<number>;
 }
@@ -22,6 +30,8 @@ function BoardColumn({
     projectId,
     projectKey,
     canManage,
+    isFirst,
+    isFiltered,
     onOpenTask,
     highlightedTaskIds,
 }: BoardColumnProps) {
@@ -70,8 +80,8 @@ function BoardColumn({
         } catch (error: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(error)
-                    ? error.response?.data?.message ??
-                      t('board.create_task_error')
+                    ? (error.response?.data?.message ??
+                          t('board.create_task_error'))
                     : t('board.create_task_error'),
             );
         } finally {
@@ -80,11 +90,13 @@ function BoardColumn({
     };
 
     const deleteColumn = async () => {
-        if (
-            !window.confirm(
-                t('board.delete_column_confirm', { name: column.name }),
-            )
-        ) {
+        const confirmed = await confirmAction({
+            title: t('board.delete_column', { name: column.name }),
+            message: t('board.delete_column_confirm', { name: column.name }),
+            confirmLabel: t('common.delete'),
+        });
+
+        if (!confirmed) {
             return;
         }
 
@@ -96,12 +108,10 @@ function BoardColumn({
         } catch (error: unknown) {
             setError(
                 axios.isAxiosError<{ message?: string }>(error)
-                    ? error.response?.data?.message ??
-                      t('board.delete_column')
-                    : t('board.delete_column'),
+                    ? (error.response?.data?.message ?? 'board.update_error')
+                    : 'board.update_error',
             );
         }
-
     };
 
     return (
@@ -111,21 +121,23 @@ function BoardColumn({
                 transform: CSS.Transform.toString(transform),
                 transition,
             }}
-            className={`flex h-full w-[82vw] min-w-[82vw] shrink-0 snap-start flex-col rounded-2xl border border-border-subtle bg-surface-subtle transition-colors md:w-80 md:min-w-80 ${
+            className={`flex h-full w-[82vw] shrink-0 snap-start flex-col rounded-2xl border border-border bg-surface-subtle md:w-72 ${
                 isDragging
-                    ? 'rotate-[0.5deg] opacity-60'
+                    ? 'opacity-60'
                     : isOver
-                      ? 'border-sage ring-2 ring-accent-primary/30'
+                      ? 'ring-2 ring-accent-primary/40'
                       : ''
             }`}
             aria-label={t('board.column_label', { name: column.name })}
         >
-            <header className="flex items-center justify-between gap-2 border-b border-border-subtle px-3.5 py-3.5">
-                <div className="flex min-w-0 items-center gap-2">
+            <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-border px-2">
+                <div
+                    className={`flex min-w-0 items-center gap-2 ${canManage ? '' : 'pl-1.5'}`}
+                >
                     {canManage && (
                         <button
                             type="button"
-                            className="touch-none cursor-grab rounded-lg p-1 text-ink-muted/60 transition hover:bg-sand/20 hover:text-ink-body active:cursor-grabbing"
+                            className="flex h-8 w-6 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary active:cursor-grabbing"
                             aria-label={t('board.reorder_column', {
                                 name: column.name,
                             })}
@@ -135,23 +147,27 @@ function BoardColumn({
                             <GripVertical size={16} aria-hidden="true" />
                         </button>
                     )}
-                    <h2 className="truncate text-sm font-semibold text-ink">
+                    <h2
+                        className="truncate text-sm font-bold normal-case tracking-normal text-ink"
+                        title={column.name}
+                    >
                         {column.name}
                     </h2>
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-xs font-medium tabular-nums text-ink-muted">
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-ink-muted">
                         {column.tasks.length}
                     </span>
                 </div>
                 {canManage && (
                     <button
                         type="button"
-                        onClick={deleteColumn}
-                        className="rounded-lg p-1.5 text-ink-muted/60 transition hover:bg-[#c96a50]/10 hover:text-[#9f4633]"
+                        onClick={() => void deleteColumn()}
+                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-danger hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                         aria-label={t('board.delete_column', {
                             name: column.name,
                         })}
+                        title={t('common.delete')}
                     >
-                        <Trash2 size={14} aria-hidden="true" />
+                        <Trash2 size={15} aria-hidden="true" />
                     </button>
                 )}
             </header>
@@ -160,11 +176,15 @@ function BoardColumn({
                 items={column.tasks.map((task) => `task-${task.id}`)}
                 strategy={verticalListSortingStrategy}
             >
-                <div className="flex min-h-24 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-2 py-2">
+                <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden p-2">
                     {column.tasks.length === 0 && (
-                        <div className="m-auto max-w-52 text-center text-xs leading-5 text-ink-muted">
-                            {t('board.empty_column')}
-                        </div>
+                        <p className="m-auto max-w-52 text-center text-sm leading-5 text-ink-muted">
+                            {t(
+                                isFiltered
+                                    ? 'board.no_search_results'
+                                    : 'board.empty_column',
+                            )}
+                        </p>
                     )}
                     {column.tasks.map((task) => (
                         <TaskCard
@@ -182,21 +202,31 @@ function BoardColumn({
             {canManage && (
                 <form
                     onSubmit={createTask}
-                    className="flex items-center gap-2 border-t border-border-subtle p-2.5"
+                    className="flex shrink-0 items-center gap-2 border-t border-border p-2"
                 >
-                    <input
-                        data-create-task
-                        aria-label={t('board.create_task')}
-                        value={title}
-                        placeholder={t('board.add_task_placeholder')}
-                        onChange={(event) => setTitle(event.target.value)}
-                        maxLength={255}
-                        className="h-10 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm text-ink-body placeholder:text-ink-muted/70 focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                    />
+                    <div className="relative min-w-0 flex-1">
+                        <input
+                            data-create-task
+                            aria-label={t('board.create_task')}
+                            value={title}
+                            placeholder={t('board.add_task_placeholder')}
+                            onChange={(event) => setTitle(event.target.value)}
+                            maxLength={255}
+                            className="peer h-10 w-full rounded-xl border border-border bg-surface text-sm text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
+                        />
+                        {isFirst && title === '' && (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 right-2.5 hidden items-center peer-focus:hidden md:flex"
+                            >
+                                <Kbd>C</Kbd>
+                            </span>
+                        )}
+                    </div>
                     <button
                         type="submit"
                         disabled={creating || title.trim().length === 0}
-                        className="flex size-10 items-center justify-center rounded-xl text-ink-muted transition hover:bg-surface hover:text-ink disabled:opacity-55"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-accent-text hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-transparent disabled:text-ink-muted"
                         aria-label={t('board.create_task')}
                     >
                         <Plus size={16} aria-hidden="true" />

@@ -52,7 +52,7 @@ export default function ThemeToggle() {
                         ? t('preferences.light_theme')
                         : t('preferences.dark_theme')
                 }
-                className="inline-flex size-10 items-center justify-center rounded-xl text-ink-body transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="inline-flex size-10 items-center justify-center rounded-xl text-ink-body hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
                 <MorphIcon
                     icon={theme === 'dark' ? Sun : Moon}

@@ -1,6 +1,8 @@
 import { ProjectActivity } from '@/types/delox';
 import { useTranslation } from '@/lib/i18n';
+import { isModalOpen } from '@/lib/shortcuts';
 import { X } from 'lucide-react';
+import { useEffect } from 'react';
 
 interface ActivityFeedProps {
     activities: ProjectActivity[];
@@ -15,27 +17,38 @@ export default function ActivityFeed({
 }: ActivityFeedProps) {
     const { t, formatDateTime } = useTranslation();
 
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !isModalOpen()) {
+                onClose();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [onClose]);
+
     return (
-        <div
-            className="fixed inset-0 z-[70] flex justify-end bg-ink/25 backdrop-blur-[1px]"
-            role="presentation"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                    onClose();
-                }
-            }}
-        >
+        <div className="fixed inset-0 z-[70] flex justify-end">
+            <button
+                type="button"
+                tabIndex={-1}
+                aria-label={t('common.close')}
+                className="absolute inset-0 cursor-default bg-black/50"
+                onClick={onClose}
+            />
             <aside
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="activity-feed-title"
-                className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl"
+                className="relative flex h-full w-full max-w-md animate-[drawer-in_180ms_ease-out] flex-col border-l border-border bg-surface shadow-2xl"
             >
-                <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
                     <div>
                         <h2
                             id="activity-feed-title"
-                            className="text-base font-semibold text-ink"
+                            className="text-base font-bold text-ink"
                         >
                             {t('board.activity_history')}
                         </h2>
@@ -47,7 +60,7 @@ export default function ActivityFeed({
                         type="button"
                         onClick={onClose}
                         aria-label={t('common.close')}
-                        className="rounded-lg p-2 text-ink-muted transition hover:bg-sand/20 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                        className="flex size-10 shrink-0 items-center justify-center text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                     >
                         <X size={18} aria-hidden="true" />
                     </button>
@@ -58,7 +71,7 @@ export default function ActivityFeed({
                             {t('board.activity_empty')}
                         </p>
                     ) : (
-                        <ol className="divide-y divide-border/70">
+                        <ol className="divide-y divide-border/30">
                             {activities.map((activity) => {
                                 const taskId = activity.task_id;
                                 const translationKey =
@@ -80,30 +93,34 @@ export default function ActivityFeed({
 
                                 return (
                                     <li key={activity.id} className="py-4">
-                                        <p className="text-sm leading-5 text-ink-body">
-                                            <span className="font-semibold text-ink">
+                                        <p className="break-words text-sm leading-5 text-ink-body">
+                                            <span className="block font-semibold text-ink">
                                                 {activity.user?.name ??
                                                     t('common.former_member')}
-                                            </span>{' '}
+                                            </span>
                                             {description}
                                         </p>
-                                        <time
-                                            dateTime={activity.created_at}
-                                            className="mt-1.5 block text-xs text-ink-muted"
-                                        >
-                                            {formatDateTime(activity.created_at)}
-                                        </time>
-                                        {taskId !== null && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    onSelectTask(taskId)
-                                                }
-                                                className="mt-2 text-xs font-semibold text-[#496d61] underline decoration-[#9dbeb5] underline-offset-2 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                                        <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
+                                            <time
+                                                dateTime={activity.created_at}
+                                                className="tabular-nums text-ink-muted"
                                             >
-                                                {t('common.open_task')}
-                                            </button>
-                                        )}
+                                                {formatDateTime(
+                                                    activity.created_at,
+                                                )}
+                                            </time>
+                                            {taskId !== null && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        onSelectTask(taskId)
+                                                    }
+                                                    className="font-semibold text-ink underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                                                >
+                                                    {t('common.open_task')}
+                                                </button>
+                                            )}
+                                        </div>
                                     </li>
                                 );
                             })}

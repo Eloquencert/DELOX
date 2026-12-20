@@ -6,6 +6,7 @@ import {
     PropsWithChildren,
     SetStateAction,
     useContext,
+    useEffect,
     useState,
 } from 'react';
 
@@ -19,8 +20,29 @@ const DropDownContext = createContext<{
     toggleOpen: () => {},
 });
 
-const Dropdown = ({ children }: PropsWithChildren) => {
+const Dropdown = ({
+    children,
+    onOpenChange,
+}: PropsWithChildren<{ onOpenChange?: (open: boolean) => void }>) => {
     const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        onOpenChange?.(open);
+
+        if (!open) {
+            return;
+        }
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setOpen(false);
+            }
+        };
+
+        window.addEventListener('keydown', closeOnEscape);
+
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [open, onOpenChange]);
 
     const toggleOpen = () => {
         setOpen((previousState) => !previousState);
@@ -74,9 +96,9 @@ const Content = ({
 
     if (width === '48') {
         widthClasses =
-            'w-[min(12rem,calc(100vw-32px))] max-w-[calc(100vw-32px)]';
+            'w-[min(15rem,calc(100vw-32px))] max-w-[calc(100vw-32px)]';
     } else if (width === 'notification') {
-        widthClasses = 'w-[min(90vw,360px)]';
+        widthClasses = 'w-[min(calc(100vw-5rem),380px)]';
     }
 
     return (
@@ -91,11 +113,11 @@ const Content = ({
                 leaveTo="opacity-0 scale-95"
             >
                 <div
-                    className={`absolute z-50 mt-2 rounded-xl border border-border shadow-[0_8px_24px_rgba(31,36,33,0.12)] ${alignmentClasses} ${widthClasses}`}
+                    className={`absolute z-50 mt-2 rounded-xl border border-border shadow-xl ${alignmentClasses} ${widthClasses}`}
                     onClick={() => setOpen(false)}
                 >
                     <div
-                        className={`rounded-xl ring-1 ring-ink/5 ${contentClasses}`}
+                        className={`rounded-xl ${contentClasses}`}
                     >
                         {children}
                     </div>
@@ -114,7 +136,7 @@ const DropdownLink = ({
         <Link
             {...props}
             className={
-                'block w-full px-4 py-2 text-start text-sm leading-5 text-ink-body transition duration-150 ease-in-out hover:bg-sand/15 focus:bg-sage/15 focus:outline-none ' +
+                'block w-full px-4 py-2 text-start text-sm leading-5 text-ink-body hover:bg-surface-subtle focus:bg-surface-subtle focus:outline-none ' +
                 className
             }
         >

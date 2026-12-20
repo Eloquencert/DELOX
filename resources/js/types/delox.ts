@@ -57,9 +57,10 @@ export interface AppNotification {
         message: string;
         project_id: number;
         project_key: string;
-        task_id: number;
-        task_number: number;
-        task_title: string;
+        task_id: number | null;
+        task_number: number | null;
+        task_title: string | null;
+        unread_count?: number;
         translation_key?: string;
         translation_replacements?: Record<string, string>;
     };

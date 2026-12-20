@@ -58,7 +58,7 @@ export default function UpdatePasswordForm({
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-semibold text-ink">
+                <h2 className="text-lg font-bold text-ink">
                     {t('profile.password_heading')}
                 </h2>
 
@@ -197,10 +197,7 @@ export default function UpdatePasswordForm({
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton
-                        disabled={processing}
-                        className="delox-brutal-interactive rounded-none border-2 border-[var(--border-color)]"
-                    >
+                    <PrimaryButton disabled={processing}>
                         {t('common.save')}
                     </PrimaryButton>
 
@@ -211,7 +208,7 @@ export default function UpdatePasswordForm({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p                         className="text-sm text-ink-muted">
+                        <p className="text-sm text-ink-muted">
                             {t('common.saved')}
                         </p>
                     </Transition>

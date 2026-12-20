@@ -24,7 +24,8 @@ export default function LocaleSwitcher() {
 
     return (
         <div
-            className="inline-flex items-center rounded-xl border border-border bg-surface p-1"
+            role="group"
+            className="inline-flex h-10 items-center rounded-xl border border-border bg-surface p-1"
             aria-label={t('preferences.language')}
         >
             {(['en', 'uk'] as const).map((option) => (
@@ -33,7 +34,7 @@ export default function LocaleSwitcher() {
                     type="button"
                     onClick={() => changeLocale(option)}
                     aria-pressed={locale === option}
-                    className={`rounded-lg px-2 py-1 text-xs font-bold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+                    className={`h-full w-8 rounded-lg text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
                         locale === option
                             ? 'bg-accent-primary text-accent-text'
                             : 'text-ink-muted hover:bg-surface-subtle hover:text-ink'

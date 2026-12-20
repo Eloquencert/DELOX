@@ -46,7 +46,7 @@ export default function Login({
             </div>
 
             {status && (
-                <div className="mb-4 rounded-xl bg-sage/20 px-4 py-3 text-sm font-medium text-[#25443c]">
+                <div className="mb-4 rounded-xl bg-highlight px-4 py-3 text-sm font-medium text-highlight-text">
                     {status}
                 </div>
             )}
@@ -147,7 +147,7 @@ export default function Login({
                     {t('auth.no_account')}{' '}
                     <Link
                         href={route('register')}
-                        className="font-semibold text-[#557c70] hover:text-ink"
+                        className="font-semibold text-ink underline underline-offset-4 hover:no-underline"
                     >
                         {t('auth.sign_up')}
                     </Link>

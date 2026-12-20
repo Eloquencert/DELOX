@@ -56,7 +56,7 @@ export default function DeleteUserForm({
     return (
         <section className={`space-y-6 ${className}`}>
             <header>
-                <h2 className="text-lg font-semibold text-ink">
+                <h2 className="text-lg font-bold text-ink">
                     {t('profile.delete_heading')}
                 </h2>
 
@@ -71,7 +71,7 @@ export default function DeleteUserForm({
 
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">
-                    <h2 className="text-lg font-semibold text-ink">
+                    <h2 className="text-lg font-bold text-ink">
                         {t('profile.delete_confirm_heading')}
                     </h2>
 

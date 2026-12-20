@@ -43,7 +43,7 @@ export default function Register() {
 
             <form onSubmit={submit}>
                 <div>
-                    <InputLabel htmlFor="name" value={t('common.name')} />
+                    <InputLabel htmlFor="name" value={t('common.full_name')} />
 
                     <TextInput
                         id="name"
@@ -188,7 +188,7 @@ export default function Register() {
                     {t('auth.have_account')}{' '}
                     <Link
                         href={route('login')}
-                        className="font-semibold text-[#557c70] hover:text-ink"
+                        className="font-semibold text-ink underline underline-offset-4 hover:no-underline"
                     >
                         {t('auth.sign_in')}
                     </Link>

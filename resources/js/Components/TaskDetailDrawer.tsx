@@ -1,36 +1,66 @@
-import { BoardTask, TaskComment, TaskPriority, User } from '@/types/delox';
+import DangerButton from '@/Components/DangerButton';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 import { useTranslation } from '@/lib/i18n';
+import { isModalOpen } from '@/lib/shortcuts';
+import { confirmAction } from '@/stores/useConfirmStore';
+import {
+    BoardColumn,
+    BoardTask,
+    TaskComment,
+    TaskPriority,
+    User,
+} from '@/types/delox';
 import axios from 'axios';
-import { FormEvent, useEffect, useState } from 'react';
+import { MessageSquare, Trash2, X } from 'lucide-react';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
 
 interface TaskDetailDrawerProps {
     task: BoardTask | null;
+    columns: BoardColumn[];
     members: User[];
     projectKey: string;
-    columnName: string;
     canManage: boolean;
+    unreadChatMessages: number;
     onClose: () => void;
     onTaskUpdated: (task: BoardTask) => void;
+    onTaskMoved: (taskId: number, columnId: number) => void;
     onTaskDeleted: (taskId: number) => void;
     onCommentAdded: (comment: TaskComment) => void;
-    onOpenChat?: (task: BoardTask) => void;
+    onOpenChat: (task: BoardTask) => void;
+}
+
+const labelClasses = 'mb-1.5 block text-xs font-semibold text-ink-muted';
+
+const controlClasses =
+    'h-11 w-full min-w-0 rounded-xl border border-border-subtle bg-surface px-3 text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary';
+
+function ReadOnlyValue({ children }: { children: ReactNode }) {
+    return (
+        <p className="flex h-11 w-full items-center border border-border-subtle bg-surface-subtle px-3 text-sm text-ink-body">
+            <span className="truncate first-letter:uppercase">{children}</span>
+        </p>
+    );
 }
 
 export default function TaskDetailDrawer({
     task,
+    columns,
     members,
     projectKey,
-    columnName,
     canManage,
+    unreadChatMessages,
     onClose,
     onTaskUpdated,
+    onTaskMoved,
     onTaskDeleted,
     onCommentAdded,
     onOpenChat,
 }: TaskDetailDrawerProps) {
-    const { t, formatDate } = useTranslation();
+    const { t, formatDate, formatDateTime } = useTranslation();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
+    const [columnId, setColumnId] = useState(0);
     const [priority, setPriority] = useState<TaskPriority>('medium');
     const [assigneeId, setAssigneeId] = useState('');
     const [dueDate, setDueDate] = useState('');
@@ -53,12 +83,18 @@ export default function TaskDetailDrawer({
     }, [task?.id]);
 
     useEffect(() => {
+        if (task) {
+            setColumnId(task.column_id);
+        }
+    }, [task?.id, task?.column_id]);
+
+    useEffect(() => {
         if (!task) {
             return;
         }
 
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !isModalOpen()) {
                 onClose();
             }
         };
@@ -71,6 +107,11 @@ export default function TaskDetailDrawer({
     if (!task) {
         return null;
     }
+
+    const requestErrorMessage = (requestError: unknown, fallback: string) =>
+        axios.isAxiosError<{ message?: string }>(requestError)
+            ? (requestError.response?.data?.message ?? fallback)
+            : fallback;
 
     const saveTask = async () => {
         setSaving(true);
@@ -89,13 +130,14 @@ export default function TaskDetailDrawer({
             );
 
             onTaskUpdated(response.data.task);
+
+            if (columnId !== response.data.task.column_id) {
+                onTaskMoved(task.id, columnId);
+            }
+
             onClose();
         } catch (requestError: unknown) {
-            setError(
-                axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ?? t('task.save_error')
-                    : t('task.save_error'),
-            );
+            setError(requestErrorMessage(requestError, t('task.save_error')));
         } finally {
             setSaving(false);
         }
@@ -122,10 +164,7 @@ export default function TaskDetailDrawer({
             setCommentBody('');
         } catch (requestError: unknown) {
             setError(
-                axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ??
-                      t('task.comment_error')
-                    : t('task.comment_error'),
+                requestErrorMessage(requestError, t('task.comment_error')),
             );
         } finally {
             setSaving(false);
@@ -133,13 +172,15 @@ export default function TaskDetailDrawer({
     };
 
     const deleteTask = async () => {
-        if (
-            !window.confirm(
-                t('task.delete_confirm', {
-                    task: `${projectKey}-${task.number}`,
-                }),
-            )
-        ) {
+        const confirmed = await confirmAction({
+            title: t('task.delete_task'),
+            message: t('task.delete_confirm', {
+                task: `${projectKey}-${task.number}`,
+            }),
+            confirmLabel: t('common.delete'),
+        });
+
+        if (!confirmed) {
             return;
         }
 
@@ -147,16 +188,13 @@ export default function TaskDetailDrawer({
         setError(null);
 
         try {
-            await window.axios.delete(route('tasks.destroy', { task: task.id }));
+            await window.axios.delete(
+                route('tasks.destroy', { task: task.id }),
+            );
             onTaskDeleted(task.id);
             onClose();
         } catch (requestError: unknown) {
-            setError(
-                axios.isAxiosError<{ message?: string }>(requestError)
-                    ? requestError.response?.data?.message ??
-                      t('task.delete_error')
-                    : t('task.delete_error'),
-            );
+            setError(requestErrorMessage(requestError, t('task.delete_error')));
         } finally {
             setSaving(false);
         }
@@ -166,253 +204,297 @@ export default function TaskDetailDrawer({
         <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
             <button
                 type="button"
+                tabIndex={-1}
                 aria-label={t('task.close_details')}
-                className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
+                className="absolute inset-0 cursor-default bg-black/50"
                 onClick={onClose}
             />
             <aside
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="task-drawer-title"
-                className="relative flex h-full w-full max-w-xl animate-[drawer-in_180ms_ease-out] flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl"
+                aria-label={`${projectKey}-${task.number}: ${task.title}`}
+                className="relative flex h-full w-full max-w-xl animate-[drawer-in_180ms_ease-out] flex-col border-l border-border bg-surface shadow-2xl"
             >
-                <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface/95 px-6 py-4 backdrop-blur">
-                    <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
+                <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-ink-muted">
                         {projectKey}-{task.number}
                     </span>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-sand/15 hover:text-ink"
-                    >
-                        {t('common.close')}
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <SecondaryButton
+                            onClick={() => onOpenChat(task)}
+                            className="h-10 gap-2"
+                        >
+                            <MessageSquare size={15} aria-hidden="true" />
+                            {t('chat.task_button')}
+                            {unreadChatMessages > 0 && (
+                                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-highlight px-1 text-[11px] font-bold tabular-nums text-highlight-text">
+                                    {unreadChatMessages}
+                                </span>
+                            )}
+                        </SecondaryButton>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label={t('common.close')}
+                            className="flex size-10 items-center justify-center text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                        >
+                            <X size={18} aria-hidden="true" />
+                        </button>
+                    </div>
                 </header>
 
-                {task && onOpenChat && (
-                    <button
-                        type="button"
-                        onClick={() => onOpenChat(task)}
-                        className="mx-6 mt-4 border-2 border-[var(--border-color)] px-3 py-2 font-mono text-xs font-bold"
-                    >
-                        {t('chat.button')} — {projectKey}-{task.number}
-                    </button>
-                )}
+                <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-6">
+                    {canManage ? (
+                        <input
+                            value={title}
+                            aria-label={t('task.title_label')}
+                            placeholder={t('task.title_placeholder')}
+                            onChange={(event) => setTitle(event.target.value)}
+                            maxLength={255}
+                            required
+                            className="w-full border-0 border-b border-transparent bg-transparent px-0 py-1 text-2xl font-semibold leading-8 tracking-tight text-ink placeholder:text-ink-muted hover:border-border focus:border-accent-primary focus:outline-none focus:ring-0"
+                        />
+                    ) : (
+                        <h1 className="break-words font-sans text-2xl font-semibold normal-case tracking-tight text-ink">
+                            {task.title}
+                        </h1>
+                    )}
 
-                <div className="flex flex-1 flex-col">
-                    <div className="flex-1 space-y-6 px-6 py-6">
-                        {canManage ? (
-                            <label className="block">
-                                <span className="sr-only">
-                                    {t('task.title_label')}
-                                </span>
-                                <input
-                                    id="task-drawer-title"
-                                    value={title}
-                                    placeholder={t('task.title_placeholder')}
-                                    onChange={(event) => setTitle(event.target.value)}
-                                    maxLength={255}
-                                    required
-                                    className="w-full border-0 bg-transparent p-0 text-2xl font-semibold tracking-tight text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-0"
-                                />
-                            </label>
-                        ) : (
-                            <h1
-                                id="task-drawer-title"
-                                className="text-2xl font-semibold tracking-tight text-ink"
-                            >
-                                {task.title}
-                            </h1>
-                        )}
-
-                        <div>
-                            <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                {t('task.description_label')}
+                    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+                        <label className="block min-w-0">
+                            <span className={labelClasses}>
+                                {t('common.status_column')}
                             </span>
                             {canManage ? (
-                                <textarea
-                                    value={description}
-                                    placeholder={t('task.description_placeholder')}
-                                    onChange={(event) => setDescription(event.target.value)}
-                                    rows={5}
-                                    maxLength={20000}
-                                    className="w-full resize-y rounded-xl border border-border-subtle bg-surface-subtle text-sm leading-6 text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
+                                <select
+                                    value={columnId}
+                                    onChange={(event) =>
+                                        setColumnId(Number(event.target.value))
+                                    }
+                                    className={controlClasses}
+                                >
+                                    {columns.map((column) => (
+                                        <option
+                                            key={column.id}
+                                            value={column.id}
+                                        >
+                                            {column.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <ReadOnlyValue>
+                                    {columns.find(
+                                        (column) =>
+                                            column.id === task.column_id,
+                                    )?.name ?? t('common.unknown')}
+                                </ReadOnlyValue>
+                            )}
+                        </label>
+                        <label className="block min-w-0">
+                            <span className={labelClasses}>
+                                {t('common.priority')}
+                            </span>
+                            {canManage ? (
+                                <select
+                                    value={priority}
+                                    onChange={(event) =>
+                                        setPriority(
+                                            event.target.value as TaskPriority,
+                                        )
+                                    }
+                                    className={`${controlClasses} capitalize`}
+                                >
+                                    {(
+                                        [
+                                            'low',
+                                            'medium',
+                                            'high',
+                                            'urgent',
+                                        ] as const
+                                    ).map((option) => (
+                                        <option key={option} value={option}>
+                                            {t(`board.priority_${option}`)}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <ReadOnlyValue>
+                                    {t(`board.priority_${task.priority}`)}
+                                </ReadOnlyValue>
+                            )}
+                        </label>
+                        <label className="block min-w-0">
+                            <span className={labelClasses}>
+                                {t('common.assignee')}
+                            </span>
+                            {canManage ? (
+                                <select
+                                    value={assigneeId}
+                                    onChange={(event) =>
+                                        setAssigneeId(event.target.value)
+                                    }
+                                    className={controlClasses}
+                                >
+                                    <option value="">
+                                        {t('common.unassigned')}
+                                    </option>
+                                    {members.map((member) => (
+                                        <option
+                                            key={member.id}
+                                            value={member.id}
+                                        >
+                                            {member.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <ReadOnlyValue>
+                                    {task.assignee?.name ??
+                                        t('common.unassigned')}
+                                </ReadOnlyValue>
+                            )}
+                        </label>
+                        <label className="block min-w-0">
+                            <span className={labelClasses}>
+                                {t('common.due_date')}
+                            </span>
+                            {canManage ? (
+                                <input
+                                    type="date"
+                                    value={dueDate}
+                                    onChange={(event) =>
+                                        setDueDate(event.target.value)
+                                    }
+                                    className={`${controlClasses} tabular-nums`}
                                 />
                             ) : (
-                                <p className="whitespace-pre-wrap text-sm leading-6 text-ink-body">
-                                    {task.description || t('common.no_description')}
-                                </p>
+                                <ReadOnlyValue>
+                                    {task.due_date
+                                        ? formatDate(task.due_date)
+                                        : t('common.no_due_date')}
+                                </ReadOnlyValue>
                             )}
-                        </div>
+                        </label>
+                    </div>
 
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-xl border border-border bg-surface-subtle p-3">
-                                <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    {t('common.status_column')}
-                                </span>
-                                <p className="truncate text-sm font-semibold text-ink">
-                                    {columnName}
-                                </p>
-                            </div>
-                            <div className="block">
-                                <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    {t('common.priority')}
-                                </span>
-                                {canManage ? (
-                                    <select
-                                        value={priority}
-                                        onChange={(event) =>
-                                            setPriority(event.target.value as TaskPriority)
-                                        }
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm capitalize text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                    >
-                                        {(['low', 'medium', 'high', 'urgent'] as const).map(
-                                            (option) => (
-                                                <option key={option} value={option}>
-                                                    {t(
-                                                        `board.priority_${option}`,
-                                                    )}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
-                                ) : (
-                                    <p className="text-sm capitalize text-ink-body">
-                                        {t(`board.priority_${task.priority}`)}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="block">
-                                <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    {t('common.assignee')}
-                                </span>
-                                {canManage ? (
-                                    <select
-                                        value={assigneeId}
-                                        onChange={(event) => setAssigneeId(event.target.value)}
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                    >
-                                        <option value="">
-                                            {t('common.unassigned')}
-                                        </option>
-                                        {members.map((member) => (
-                                            <option key={member.id} value={member.id}>
-                                                {member.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    <p className="text-sm text-ink-body">
-                                        {task.assignee?.name ??
-                                            t('common.unassigned')}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="block">
-                                <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                                    {t('common.due_date')}
-                                </span>
-                                {canManage ? (
-                                    <input
-                                        type="date"
-                                        value={dueDate}
-                                        onChange={(event) => setDueDate(event.target.value)}
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm tabular-nums text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                    />
-                                ) : (
-                                    <p className="text-sm tabular-nums text-ink-body">
-                                        {task.due_date
-                                            ? formatDate(task.due_date)
-                                            : t('common.no_due_date')}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <section aria-labelledby="activity-heading" className="space-y-4">
-                            <h2
-                                id="activity-heading"
-                                className="text-sm font-semibold text-ink"
-                            >
-                                {t('task.activity_heading')}
-                            </h2>
-                            {task.comments.map((comment) => (
-                                <article
-                                    key={comment.id}
-                                    className="rounded-xl border border-border bg-surface p-3.5"
-                                >
-                                    <div className="flex items-center justify-between gap-3 text-xs">
-                                        <span className="font-semibold text-ink-body">
-                                            {comment.user?.name ??
-                                                t('common.former_member')}
-                                        </span>
-                                        <time className="tabular-nums text-ink-muted">
-                                            {new Date(comment.created_at).toLocaleString()}
-                                        </time>
-                                    </div>
-                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-body">
-                                        {comment.body}
-                                    </p>
-                                </article>
-                            ))}
-                            {task.comments.length === 0 && (
-                                <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
-                                    {t('task.no_comments_manage')}
-                                </p>
-                            )}
-                            <form onSubmit={addComment} className="space-y-2">
-                                <label htmlFor="task-comment" className="sr-only">
-                                    {t('task.comment_placeholder')}
-                                </label>
-                                <textarea
-                                    id="task-comment"
-                                    value={commentBody}
-                                    onChange={(event) => setCommentBody(event.target.value)}
-                                    rows={3}
-                                    maxLength={10000}
-                                    placeholder={t('task.comment_placeholder')}
-                                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body placeholder:text-ink-muted/70 focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
-                                />
-                                <div className="flex justify-end">
-                                    <button
-                                        type="submit"
-                                        disabled={saving || !commentBody.trim()}
-                                        className="rounded-xl bg-sage px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-sage-hover disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                        {t('task.post_comment')}
-                                    </button>
-                                </div>
-                            </form>
-                        </section>
-
-                        {error && (
-                            <p role="alert" className="rounded-xl bg-[#c96a50]/10 px-3 py-2 text-sm text-[#8f3822]">
-                                {error}
+                    <div>
+                        <span className={labelClasses}>
+                            {t('task.description_label')}
+                        </span>
+                        {canManage ? (
+                            <textarea
+                                value={description}
+                                aria-label={t('task.description_label')}
+                                placeholder={t('task.description_placeholder')}
+                                onChange={(event) =>
+                                    setDescription(event.target.value)
+                                }
+                                rows={5}
+                                maxLength={20000}
+                                className="block w-full resize-y rounded-xl border border-border-subtle bg-surface text-sm leading-6 text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
+                            />
+                        ) : (
+                            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink-body">
+                                {task.description || t('common.no_description')}
                             </p>
                         )}
                     </div>
 
-                    {canManage && <footer className="sticky bottom-0 flex items-center justify-between border-t border-border bg-surface/95 px-6 py-4 backdrop-blur">
-                        <button
-                            type="button"
-                            disabled={saving}
-                            onClick={deleteTask}
-                            className="rounded-xl px-3 py-2 text-sm font-semibold text-[#9f4633] transition hover:bg-[#c96a50]/10 disabled:opacity-40 dark:text-[#f87171] dark:hover:bg-[#f87171]/10"
+                    <section
+                        aria-labelledby="activity-heading"
+                        className="space-y-3 border-t border-border/30 pt-6"
+                    >
+                        <h2
+                            id="activity-heading"
+                            className="text-sm font-bold text-ink"
                         >
-                            {t('task.delete_task')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => void saveTask()}
-                            disabled={saving || !title.trim()}
-                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-accent-text transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
-                        >
-                            {saving
-                                ? t('common.saving')
-                                : t('board.save_changes')}
-                        </button>
-                    </footer>}
+                            {t('task.activity_heading')}
+                        </h2>
+                        {task.comments.map((comment) => (
+                            <article
+                                key={comment.id}
+                                className="border border-border bg-surface-subtle p-3.5"
+                            >
+                                <div className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="truncate font-semibold text-ink-body">
+                                        {comment.user?.name ??
+                                            t('common.former_member')}
+                                    </span>
+                                    <time
+                                        dateTime={comment.created_at}
+                                        className="shrink-0 tabular-nums text-ink-muted"
+                                    >
+                                        {formatDateTime(comment.created_at)}
+                                    </time>
+                                </div>
+                                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-ink-body">
+                                    {comment.body}
+                                </p>
+                            </article>
+                        ))}
+                        {task.comments.length === 0 && (
+                            <p className="border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
+                                {t('task.no_comments_manage')}
+                            </p>
+                        )}
+                        <form onSubmit={addComment} className="grid gap-2">
+                            <textarea
+                                value={commentBody}
+                                onChange={(event) =>
+                                    setCommentBody(event.target.value)
+                                }
+                                rows={3}
+                                maxLength={10000}
+                                aria-label={t('task.comment_placeholder')}
+                                placeholder={t('task.comment_placeholder')}
+                                className="w-full resize-y rounded-xl border border-border-subtle bg-surface text-sm text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
+                            />
+                            <SecondaryButton
+                                type="submit"
+                                disabled={saving || !commentBody.trim()}
+                                className="justify-self-end"
+                            >
+                                {t('task.post_comment')}
+                            </SecondaryButton>
+                        </form>
+                    </section>
                 </div>
+
+                {(canManage || error) && (
+                    <footer className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
+                        {error && (
+                            <p
+                                role="alert"
+                                className="mb-3 border border-danger px-3 py-2 text-sm text-danger"
+                            >
+                                {error}
+                            </p>
+                        )}
+                        {canManage && (
+                            <div className="flex items-center justify-between gap-3">
+                                <DangerButton
+                                    type="button"
+                                    subtle
+                                    disabled={saving}
+                                    onClick={() => void deleteTask()}
+                                >
+                                    <Trash2 size={15} aria-hidden="true" />
+                                    {t('common.delete')}
+                                </DangerButton>
+                                <PrimaryButton
+                                    type="button"
+                                    onClick={() => void saveTask()}
+                                    disabled={saving || !title.trim()}
+                                >
+                                    {saving
+                                        ? t('common.saving')
+                                        : t('board.save_changes')}
+                                </PrimaryButton>
+                            </div>
+                        )}
+                    </footer>
+                )}
             </aside>
         </div>
     );
