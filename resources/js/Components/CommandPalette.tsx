@@ -156,7 +156,7 @@ export default function CommandPalette({
                             setSelectedIndex(0);
                         }}
                         onKeyDown={moveSelection}
-                        placeholder={t('common.search_tasks')}
+                        placeholder={t('common.search_actions')}
                         className="w-full border-0 bg-transparent py-3 text-sm text-ink-body focus:ring-0"
                     />
                 </div>
@@ -178,7 +178,7 @@ export default function CommandPalette({
                     })}
                     {filteredActions.length === 0 && (
                         <p className="px-3 py-8 text-center text-sm text-ink-muted">
-                            No actions found.
+                            {t('common.no_actions_found')}
                         </p>
                     )}
                 </div>

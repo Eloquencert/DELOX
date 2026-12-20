@@ -35,7 +35,7 @@ class Task extends Model
     {
         return [
             'number' => 'integer',
-            'due_date' => 'date',
+            'due_date' => 'date:Y-m-d',
             'due_date_reminder_sent_at' => 'datetime',
         ];
     }

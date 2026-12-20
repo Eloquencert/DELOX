@@ -8,6 +8,7 @@ use App\Events\TaskCreated;
 use App\Events\TaskDeleted;
 use App\Events\TaskMoved;
 use App\Events\TaskUpdated;
+use App\Http\Controllers\Concerns\ResolvesNeighborPositions;
 use App\Http\Requests\MoveTaskRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
 {
+    use ResolvesNeighborPositions;
+
     public function store(
         StoreTaskRequest $request,
         Project $project,
@@ -31,16 +34,19 @@ class TaskController extends Controller
         ActivityLogger $activityLogger,
     ): JsonResponse {
         $data = $request->validated();
-        $column = Column::query()->findOrFail($data['column_id']);
-        $previousPosition = $column->tasks()->reorder('position', 'desc')->value('position');
-
         /** @var User $user */
         $user = $request->user();
-        $task = $project->tasks()->create([
-            ...$data,
-            'creator_id' => $user->getKey(),
-            'position' => $indexing->generateKeyBetween($previousPosition, null),
-        ]);
+        $task = DB::transaction(function () use ($data, $project, $user, $indexing): Task {
+            Project::query()->lockForUpdate()->findOrFail($project->getKey());
+            $column = Column::query()->lockForUpdate()->findOrFail($data['column_id']);
+            $previousPosition = $column->tasks()->reorder('position', 'desc')->value('position');
+
+            return $project->tasks()->create([
+                ...$data,
+                'creator_id' => $user->getKey(),
+                'position' => $indexing->generateKeyBetween($previousPosition, null),
+            ]);
+        });
         $activityLogger->record(
             $user,
             $project,
@@ -58,7 +64,7 @@ class TaskController extends Controller
             $task->assignee->notify(TaskAlert::assigned($task));
         }
 
-        $task->load(['creator:id,name', 'assignee:id,name', 'comments.user:id,name']);
+        $task->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
 
         broadcast(new TaskCreated($task))->toOthers();
 
@@ -132,7 +138,7 @@ class TaskController extends Controller
                     'fields' => implode(
                         ', ',
                         array_map(
-                            fn (string $field): string => __("activity.fields.$field"),
+                            fn (string $field): string => __("app.activity.fields.$field"),
                             $changedFields,
                         ),
                     ),
@@ -148,7 +154,7 @@ class TaskController extends Controller
             }
         }
 
-        $task->load(['creator:id,name', 'assignee:id,name', 'comments.user:id,name']);
+        $task->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
 
         broadcast(new TaskUpdated($task))->toOthers();
 
@@ -166,26 +172,21 @@ class TaskController extends Controller
         $previousColumnName = $task->column()->value('name');
 
         $task = DB::transaction(function () use ($data, $task, $indexing): Task {
+            $column = Column::query()->lockForUpdate()->findOrFail($data['column_id']);
             $lockedTask = Task::query()->lockForUpdate()->findOrFail($task->getKey());
-            $previous = isset($data['prev_id'])
-                ? Task::query()->lockForUpdate()->findOrFail($data['prev_id'])
-                : null;
-            $next = isset($data['next_id'])
-                ? Task::query()->lockForUpdate()->findOrFail($data['next_id'])
-                : null;
+            $siblings = $column->tasks()->whereKeyNot($lockedTask->getKey())->reorder();
 
-            if ($previous !== null && $next !== null && strcmp($previous->position, $next->position) >= 0) {
-                abort(422, 'The neighboring task positions are out of order.');
-            }
-
-            $lockedTask->column_id = $data['column_id'];
-            $lockedTask->position = $indexing->generateKeyBetween(
-                $previous?->position,
-                $next?->position,
+            [$previousPosition, $nextPosition] = $this->neighborPositions(
+                $siblings,
+                $data['prev_id'] ?? null,
+                $data['next_id'] ?? null,
             );
+
+            $lockedTask->column_id = $column->getKey();
+            $lockedTask->position = $indexing->generateKeyBetween($previousPosition, $nextPosition);
             $lockedTask->save();
 
-            return $lockedTask->load(['creator:id,name', 'assignee:id,name', 'comments.user:id,name']);
+            return $lockedTask->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
         });
 
         if ((int) $task->column_id !== $previousColumnId) {

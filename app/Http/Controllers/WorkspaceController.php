@@ -26,7 +26,7 @@ class WorkspaceController extends Controller
         $workspaces = $user->workspaces()
             ->withCount('users')
             ->with([
-                'users:id,name',
+                'users:id,name,avatar_path',
                 'projects' => fn ($query) => $query->withCount([
                     'tasks',
                     'tasks as completed_tasks_count' => fn ($taskQuery) => $taskQuery
@@ -65,7 +65,7 @@ class WorkspaceController extends Controller
 
         $workspace->delete();
 
-        return to_route('dashboard')->with('success', 'Workspace deleted.');
+        return to_route('dashboard')->with('success', __('app.flash.workspace_deleted'));
     }
 
     public function members(Request $request, Workspace $workspace): Response

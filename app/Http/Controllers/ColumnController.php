@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Events\ColumnCreated;
 use App\Events\ColumnDeleted;
 use App\Events\ColumnMoved;
+use App\Http\Controllers\Concerns\ResolvesNeighborPositions;
 use App\Http\Requests\MoveColumnRequest;
 use App\Http\Requests\StoreColumnRequest;
 use App\Models\Column;
@@ -20,17 +21,24 @@ use Illuminate\Support\Facades\DB;
 
 class ColumnController extends Controller
 {
+    use ResolvesNeighborPositions;
+
     public function store(
         StoreColumnRequest $request,
         Project $project,
         FractionalIndexingService $indexing,
         ActivityLogger $activityLogger,
     ): JsonResponse {
-        $previousPosition = $project->columns()->reorder('position', 'desc')->value('position');
-        $column = $project->columns()->create([
-            'name' => $request->validated('name'),
-            'position' => $indexing->generateKeyBetween($previousPosition, null),
-        ]);
+        $name = $request->validated('name');
+        $column = DB::transaction(function () use ($project, $name, $indexing): Column {
+            Project::query()->lockForUpdate()->findOrFail($project->getKey());
+            $previousPosition = $project->columns()->reorder('position', 'desc')->value('position');
+
+            return $project->columns()->create([
+                'name' => $name,
+                'position' => $indexing->generateKeyBetween($previousPosition, null),
+            ]);
+        });
 
         /** @var User $user */
         $user = $request->user();
@@ -58,22 +66,17 @@ class ColumnController extends Controller
         $previousPosition = $column->position;
 
         $column = DB::transaction(function () use ($column, $data, $indexing): Column {
+            $project = Project::query()->lockForUpdate()->findOrFail($column->project_id);
             $lockedColumn = Column::query()->lockForUpdate()->findOrFail($column->getKey());
-            $previous = isset($data['prev_id'])
-                ? Column::query()->lockForUpdate()->findOrFail($data['prev_id'])
-                : null;
-            $next = isset($data['next_id'])
-                ? Column::query()->lockForUpdate()->findOrFail($data['next_id'])
-                : null;
+            $siblings = $project->columns()->whereKeyNot($lockedColumn->getKey())->reorder();
 
-            if ($previous !== null && $next !== null && strcmp($previous->position, $next->position) >= 0) {
-                abort(422, 'The neighboring column positions are out of order.');
-            }
-
-            $lockedColumn->position = $indexing->generateKeyBetween(
-                $previous?->position,
-                $next?->position,
+            [$previousPosition, $nextPosition] = $this->neighborPositions(
+                $siblings,
+                $data['prev_id'] ?? null,
+                $data['next_id'] ?? null,
             );
+
+            $lockedColumn->position = $indexing->generateKeyBetween($previousPosition, $nextPosition);
             $lockedColumn->save();
 
             return $lockedColumn;

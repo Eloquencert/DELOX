@@ -57,4 +57,16 @@ class ProjectBoardAccessTest extends TestCase
             'channel_name' => 'private-project.'.$project->getKey(),
         ])->assertForbidden();
     }
+
+    public function test_unverified_user_is_sent_to_email_verification(): void
+    {
+        $workspace = Workspace::factory()
+            ->for(User::factory()->unverified(), 'owner')
+            ->create();
+        $project = Project::factory()->for($workspace)->create();
+
+        $this->actingAs($workspace->owner)
+            ->get(route('projects.board', $project))
+            ->assertRedirect(route('verification.notice'));
+    }
 }

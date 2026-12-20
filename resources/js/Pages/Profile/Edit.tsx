@@ -156,7 +156,7 @@ export default function Edit({
                                             type="button"
                                             onClick={() => avatarInput.current?.click()}
                                             className="flex items-center justify-center border-2 border-[var(--border-color)] p-2"
-                                            aria-label="Upload avatar"
+                                            aria-label={t('profile.upload_avatar')}
                                         >
                                             <Upload size={15} aria-hidden="true" />
                                         </button>
@@ -164,7 +164,7 @@ export default function Edit({
                                             type="button"
                                             onClick={removeAvatar}
                                             className="flex items-center justify-center border-2 border-[var(--border-color)] p-2"
-                                            aria-label="Remove avatar"
+                                            aria-label={t('profile.remove_avatar')}
                                         >
                                             <X size={15} aria-hidden="true" />
                                         </button>
@@ -188,7 +188,7 @@ export default function Edit({
                             id="workspaces"
                             className="scroll-mt-24 border-2 border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7"
                         >
-                            <h2 className="text-xl font-bold">[03] WORKSPACES</h2>
+                            <h2 className="text-xl font-bold">[03] {t('profile.tab_workspaces')}</h2>
                             <div className="mt-4 grid gap-2">
                                 {auth.workspaces.map((item) => (
                                     <Link
@@ -208,7 +208,7 @@ export default function Edit({
                             id="notifications"
                             className="scroll-mt-24 border-2 border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7"
                         >
-                            <h2 className="text-xl font-bold">[04] NOTIFICATIONS</h2>
+                            <h2 className="text-xl font-bold">[04] {t('profile.tab_notifications')}</h2>
                             <p className="mt-2 text-sm text-[var(--text-secondary)]">
                                 {t('profile.notifications_description')}
                             </p>
@@ -219,7 +219,7 @@ export default function Edit({
                             className="scroll-mt-24 border-2 border-[var(--accent-danger)] bg-[var(--bg-surface)] p-5 sm:p-7"
                         >
                             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--accent-danger)]">
-                                [05] DANGER ZONE
+                                [05] {t('profile.danger_zone')}
                             </p>
                             <DeleteUserForm />
                         </section>

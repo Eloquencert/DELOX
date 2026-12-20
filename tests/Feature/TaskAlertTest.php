@@ -206,4 +206,39 @@ class TaskAlertTest extends TestCase
             $newAssignee->notifications()->firstOrFail()->data['event'],
         );
     }
+
+    public function test_saving_an_unchanged_due_date_keeps_the_reminder_marker(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $project = Project::factory()->for($workspace)->create();
+        $task = Task::factory()->forProject($project)->create(['due_date' => '2026-11-21']);
+        $task->forceFill(['due_date_reminder_sent_at' => now()])->save();
+        $this->actingAs($workspace->owner);
+
+        $dueDate = $this->patchJson(route('tasks.update', $task), ['title' => 'Renamed'])
+            ->assertOk()
+            ->assertJsonPath('task.due_date', '2026-11-21')
+            ->json('task.due_date');
+
+        $this->patchJson(route('tasks.update', $task), ['due_date' => $dueDate])->assertOk();
+
+        $this->assertNotNull($task->fresh()->due_date_reminder_sent_at);
+    }
+
+    public function test_notification_stores_a_translatable_message(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $project = Project::factory()->for($workspace)->create(['key' => 'OPS']);
+        $task = Task::factory()->forProject($project)->create(['title' => 'Review design']);
+
+        $workspace->owner->notify(TaskAlert::commented($task, 'Olena'));
+
+        $data = $workspace->owner->notifications()->firstOrFail()->data;
+        $this->assertSame('Olena commented on OPS-1: Review design.', $data['message']);
+        $this->assertSame('notifications.commented', $data['translation_key']);
+        $this->assertEquals(
+            ['name' => 'Olena', 'task' => 'OPS-1', 'title' => 'Review design'],
+            $data['translation_replacements'],
+        );
+    }
 }

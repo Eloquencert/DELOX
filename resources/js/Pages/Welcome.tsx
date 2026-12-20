@@ -130,7 +130,7 @@ export default function Welcome() {
                                     {t('welcome.footer')}
                                 </p>
                                 <nav
-                                    aria-label="Footer"
+                                    aria-label={t('common.footer')}
                                     className="flex items-center gap-5 text-xs font-medium text-ink-muted"
                                 >
                                     <a

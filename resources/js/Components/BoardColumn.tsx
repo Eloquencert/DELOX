@@ -118,7 +118,7 @@ function BoardColumn({
                       ? 'border-sage ring-2 ring-accent-primary/30'
                       : ''
             }`}
-            aria-label={`${column.name} column`}
+            aria-label={t('board.column_label', { name: column.name })}
         >
             <header className="flex items-center justify-between gap-2 border-b border-border-subtle px-3.5 py-3.5">
                 <div className="flex min-w-0 items-center gap-2">
@@ -185,6 +185,7 @@ function BoardColumn({
                     className="flex items-center gap-2 border-t border-border-subtle p-2.5"
                 >
                     <input
+                        data-create-task
                         aria-label={t('board.create_task')}
                         value={title}
                         placeholder={t('board.add_task_placeholder')}

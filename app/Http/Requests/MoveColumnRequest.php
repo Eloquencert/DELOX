@@ -46,7 +46,7 @@ class MoveColumnRequest extends FormRequest
             function (Validator $validator): void {
                 if ($this->input('prev_id') === $this->input('next_id')
                     && $this->input('prev_id') !== null) {
-                    $validator->errors()->add('next_id', 'The neighboring columns must be different.');
+                    $validator->errors()->add('next_id', __('app.errors.neighbors_identical'));
                 }
 
                 if ($validator->errors()->hasAny(['prev_id', 'next_id'])) {
@@ -62,7 +62,7 @@ class MoveColumnRequest extends FormRequest
 
                 if ($previous !== null && $next !== null
                     && strcmp($previous->position, $next->position) >= 0) {
-                    $validator->errors()->add('next_id', 'The neighboring columns must be in position order.');
+                    $validator->errors()->add('next_id', __('app.errors.stale_position'));
                 }
             },
         ];

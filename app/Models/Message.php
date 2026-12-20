@@ -25,4 +25,23 @@ class Message extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * @return array{id: int, project_id: int, task_id: int|null, body: string, created_at: string|null, user: array{id: int, name: string, avatar_url: string|null}|null}
+     */
+    public function toChatPayload(): array
+    {
+        return [
+            'id' => $this->getKey(),
+            'project_id' => $this->project_id,
+            'task_id' => $this->task_id,
+            'body' => $this->body,
+            'created_at' => $this->created_at?->toISOString(),
+            'user' => $this->user === null ? null : [
+                'id' => $this->user->getKey(),
+                'name' => $this->user->name,
+                'avatar_url' => $this->user->avatar_url,
+            ],
+        ];
+    }
 }

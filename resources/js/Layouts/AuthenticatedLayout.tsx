@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown';
 import LocaleSwitcher from '@/Components/LocaleSwitcher';
 import NotificationBell from '@/Components/NotificationBell';
 import ThemeToggle from '@/Components/ThemeToggle';
+import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import {
@@ -19,7 +20,6 @@ import {
     ChevronRight,
     Menu,
     Plus,
-    UserRound,
     X,
 } from 'lucide-react';
 import { PropsWithChildren, ReactNode, useEffect, useState } from 'react';
@@ -118,14 +118,6 @@ export default function AuthenticatedLayout({
         return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
 
-    const initials = user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part.slice(0, 1))
-        .join('')
-        .toUpperCase();
-
     return (
         <div className="min-h-[100dvh] bg-canvas text-ink-body">
             <nav className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-md">
@@ -155,7 +147,7 @@ export default function AuthenticatedLayout({
                                             .toUpperCase() ?? 'D'}
                                     </span>
                                     <span className="truncate">
-                                        {currentWorkspace?.name ?? 'Workspace'}
+                                        {currentWorkspace?.name ?? t('common.workspace')}
                                     </span>
                                     <ChevronDown
                                         size={15}
@@ -227,10 +219,10 @@ export default function AuthenticatedLayout({
                                         }`}
                                     />
                                     {realtimeConnected
-                                        ? 'Connected'
+                                        ? t('common.connected')
                                         : connectionStatus === 'reconnecting'
-                                          ? 'Reconnecting'
-                                          : 'Offline'}
+                                          ? t('common.reconnecting')
+                                          : t('common.offline')}
                                 </span>
                                 {canManageProjects && (
                                     <button
@@ -251,9 +243,7 @@ export default function AuthenticatedLayout({
                                     className="inline-flex items-center gap-2 rounded-xl p-1.5 pr-2.5 transition hover:bg-sand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                                     aria-label={t('common.open_account_menu')}
                                 >
-                                    <span className="flex size-8 items-center justify-center rounded-full bg-sand/60 text-xs font-bold text-ink">
-                                        {initials || <UserRound size={15} />}
-                                    </span>
+                                    <UserAvatar user={user} size="sm" />
                                     <span className="max-w-28 truncate text-sm font-medium text-ink-body">
                                         {user.name}
                                     </span>

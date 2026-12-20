@@ -195,7 +195,7 @@ export default function TaskDetailDrawer({
                         onClick={() => onOpenChat(task)}
                         className="mx-6 mt-4 border-2 border-[var(--border-color)] px-3 py-2 font-mono text-xs font-bold"
                     >
-                        CHAT — {projectKey}-{task.number}
+                        {t('chat.button')} — {projectKey}-{task.number}
                     </button>
                 )}
 
@@ -278,7 +278,7 @@ export default function TaskDetailDrawer({
                                     </select>
                                 ) : (
                                     <p className="text-sm capitalize text-ink-body">
-                                        {task.priority}
+                                        {t(`board.priority_${task.priority}`)}
                                     </p>
                                 )}
                             </div>
@@ -343,7 +343,8 @@ export default function TaskDetailDrawer({
                                 >
                                     <div className="flex items-center justify-between gap-3 text-xs">
                                         <span className="font-semibold text-ink-body">
-                                            {comment.user.name}
+                                            {comment.user?.name ??
+                                                t('common.former_member')}
                                         </span>
                                         <time className="tabular-nums text-ink-muted">
                                             {new Date(comment.created_at).toLocaleString()}
@@ -356,12 +357,10 @@ export default function TaskDetailDrawer({
                             ))}
                             {task.comments.length === 0 && (
                                 <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
-                                    {canManage
-                                        ? t('task.no_comments_manage')
-                                        : t('task.no_comments')}
+                                    {t('task.no_comments_manage')}
                                 </p>
                             )}
-                            {canManage && <form onSubmit={addComment} className="space-y-2">
+                            <form onSubmit={addComment} className="space-y-2">
                                 <label htmlFor="task-comment" className="sr-only">
                                     {t('task.comment_placeholder')}
                                 </label>
@@ -383,10 +382,10 @@ export default function TaskDetailDrawer({
                                         {t('task.post_comment')}
                                     </button>
                                 </div>
-                            </form>}
+                            </form>
                         </section>
 
-                        {canManage && error && (
+                        {error && (
                             <p role="alert" className="rounded-xl bg-[#c96a50]/10 px-3 py-2 text-sm text-[#8f3822]">
                                 {error}
                             </p>

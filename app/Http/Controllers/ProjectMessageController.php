@@ -27,18 +27,7 @@ class ProjectMessageController extends Controller
             ->get()
             ->reverse()
             ->values()
-            ->map(fn (Message $message): array => [
-                'id' => $message->getKey(),
-                'project_id' => $message->project_id,
-                'task_id' => $message->task_id,
-                'body' => $message->body,
-                'created_at' => $message->created_at?->toISOString(),
-                'user' => [
-                    'id' => $message->user->getKey(),
-                    'name' => $message->user->name,
-                    'avatar_url' => $message->user->avatar_url,
-                ],
-            ]);
+            ->map(fn (Message $message): array => $message->toChatPayload());
 
         return response()->json(['messages' => $messages]);
     }
@@ -69,19 +58,6 @@ class ProjectMessageController extends Controller
         $message->load('user:id,name,avatar_path');
         broadcast(new MessageSent($message))->toOthers();
 
-        return response()->json([
-            'message' => [
-                'id' => $message->getKey(),
-                'project_id' => $message->project_id,
-                'task_id' => $message->task_id,
-                'body' => $message->body,
-                'created_at' => $message->created_at?->toISOString(),
-                'user' => [
-                    'id' => $message->user->getKey(),
-                    'name' => $message->user->name,
-                    'avatar_url' => $message->user->avatar_url,
-                ],
-            ],
-        ], 201);
+        return response()->json(['message' => $message->toChatPayload()], 201);
     }
 }

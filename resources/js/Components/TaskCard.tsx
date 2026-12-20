@@ -1,4 +1,5 @@
 import { BoardTask } from '@/types/delox';
+import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -41,10 +42,10 @@ function TaskCard({
 }: TaskCardProps) {
     const { t, formatDate } = useTranslation();
     const PriorityIcon = priorityIcons[task.priority];
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat('en-CA').format(new Date());
     const isOverdue =
         task.due_date !== null &&
-        task.due_date.slice(0, 10) < today;
+        task.due_date < today;
     const {
         attributes,
         listeners,
@@ -121,11 +122,8 @@ function TaskCard({
                     )}
                 </div>
                 {task.assignee && (
-                    <span
-                        className="flex size-6 items-center justify-center rounded-full bg-sage/45 text-[10px] font-semibold text-ink"
-                        title={task.assignee.name}
-                    >
-                        {task.assignee.name.slice(0, 1).toUpperCase()}
+                    <span title={task.assignee.name}>
+                        <UserAvatar user={task.assignee} size="sm" />
                     </span>
                 )}
             </div>

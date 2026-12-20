@@ -39,7 +39,7 @@ class StoreWorkspaceMemberRequest extends FormRequest
                 }
 
                 if ($workspace->users()->where('email', $this->input('email'))->exists()) {
-                    $validator->errors()->add('email', 'This person is already a workspace member.');
+                    $validator->errors()->add('email', __('app.errors.already_member'));
                 }
             },
         ];

@@ -23,22 +23,30 @@ interface BoardState {
 
 function errorMessage(error: unknown): string {
     if (axios.isAxiosError<{ message?: string }>(error)) {
-        return error.response?.data?.message ?? 'The board update could not be saved.';
+        return error.response?.data?.message ?? 'board.update_error';
     }
 
-    return 'The board update could not be saved.';
+    return 'board.update_error';
+}
+
+/** Matches the byte order used by PHP and PostgreSQL; localeCompare does not. */
+function comparePositions(
+    first: { position: string },
+    second: { position: string },
+): number {
+    if (first.position === second.position) {
+        return 0;
+    }
+
+    return first.position < second.position ? -1 : 1;
 }
 
 function sortTasks(tasks: BoardTask[]): BoardTask[] {
-    return [...tasks].sort((first, second) =>
-        first.position.localeCompare(second.position),
-    );
+    return [...tasks].sort(comparePositions);
 }
 
 function sortColumns(columns: BoardColumn[]): BoardColumn[] {
-    return [...columns].sort((first, second) =>
-        first.position.localeCompare(second.position),
-    );
+    return [...columns].sort(comparePositions);
 }
 
 export const useBoardStore = create<BoardState>((set, get) => ({

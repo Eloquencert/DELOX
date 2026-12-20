@@ -179,10 +179,6 @@ class BoardMutationTest extends TestCase
 
         $this->deleteJson(route('tasks.destroy', $task))->assertForbidden();
 
-        $this->postJson(route('tasks.comments.store', $task), [
-            'body' => 'Member comment',
-        ])->assertForbidden();
-
         $this->postJson(route('columns.store', $project), [
             'name' => 'Member column',
         ])->assertForbidden();
@@ -198,10 +194,94 @@ class BoardMutationTest extends TestCase
             'title' => $task->title,
             'column_id' => $column->getKey(),
         ]);
-        $this->assertDatabaseMissing('task_comments', [
-            'task_id' => $task->getKey(),
-            'body' => 'Member comment',
-        ]);
         $this->assertDatabaseMissing('columns', ['name' => 'Member column']);
+    }
+
+    public function test_workspace_member_can_comment_but_an_outsider_cannot(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $member = User::factory()->create();
+        $workspace->users()->attach($member, ['role' => 'member']);
+        $project = Project::factory()->for($workspace)->create();
+        $task = Task::factory()->forProject($project)->create();
+
+        $this->actingAs($member)
+            ->postJson(route('tasks.comments.store', $task), ['body' => 'Member comment'])
+            ->assertCreated();
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('tasks.comments.store', $task), ['body' => 'Outsider comment'])
+            ->assertForbidden();
+
+        $this->assertSame(['Member comment'], $task->comments()->pluck('body')->all());
+    }
+
+    public function test_moves_with_stale_neighbors_keep_positions_unique(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $project = Project::factory()->for($workspace)->create();
+        $column = Column::factory()->for($project)->create();
+        [$first, $last, $second, $third] = collect(['a0', 'a1', 'a2', 'a3'])
+            ->map(fn (string $position): Task => Task::factory()
+                ->forProject($project, $column)
+                ->create(['position' => $position]))
+            ->all();
+
+        foreach ([$second, $third] as $task) {
+            $this->actingAs($workspace->owner)
+                ->patchJson(route('tasks.move', $task), [
+                    'column_id' => $column->getKey(),
+                    'prev_id' => $first->getKey(),
+                    'next_id' => $last->getKey(),
+                ])
+                ->assertOk();
+        }
+
+        $this->assertSame(
+            [$first->getKey(), $third->getKey(), $second->getKey(), $last->getKey()],
+            $column->tasks()->pluck('id')->all(),
+        );
+        $this->assertCount(4, $column->tasks()->pluck('position')->unique());
+    }
+
+    public function test_tasks_stay_in_creation_order_past_the_tenth(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $project = Project::factory()->for($workspace)->create();
+        $column = Column::factory()->for($project)->create();
+        $titles = array_map(fn (int $number): string => "Task {$number}", range(1, 40));
+
+        foreach ($titles as $title) {
+            $this->actingAs($workspace->owner)->postJson(route('tasks.store', $project), [
+                'column_id' => $column->getKey(),
+                'title' => $title,
+                'priority' => 'medium',
+            ])->assertCreated();
+        }
+
+        $this->assertSame($titles, $column->tasks()->pluck('title')->all());
+    }
+
+    public function test_deleting_a_task_deletes_its_chat_but_keeps_the_project_chat(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $project = Project::factory()->for($workspace)->create();
+        $task = Task::factory()->forProject($project)->create();
+        $this->actingAs($workspace->owner);
+
+        $this->postJson(route('projects.messages.store', $project), [
+            'body' => 'Task message',
+            'task_id' => $task->getKey(),
+        ])->assertCreated();
+        $this->postJson(route('projects.messages.store', $project), [
+            'body' => 'Project message',
+        ])->assertCreated();
+
+        $this->deleteJson(route('tasks.destroy', $task))->assertOk();
+
+        $this->getJson(route('projects.messages.index', $project))
+            ->assertOk()
+            ->assertJsonCount(1, 'messages')
+            ->assertJsonPath('messages.0.body', 'Project message');
     }
 }

@@ -1,4 +1,4 @@
-import UserAvatar from '@/Components/UI/UserAvatar';
+import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import { usePage } from '@inertiajs/react';
@@ -16,7 +16,7 @@ export interface ChatMessage {
         id: number;
         name: string;
         avatar_url?: string | null;
-    };
+    } | null;
 }
 
 interface ProjectChatDrawerProps {
@@ -42,6 +42,7 @@ export default function ProjectChatDrawer({
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [body, setBody] = useState('');
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -55,6 +56,8 @@ export default function ProjectChatDrawer({
 
         let cancelled = false;
         setLoading(true);
+        setError(null);
+        setMessages([]);
         void axios
             .get<{ messages: ChatMessage[] }>(
                 route('projects.messages.index', { project: projectId }),
@@ -63,6 +66,11 @@ export default function ProjectChatDrawer({
             .then((response) => {
                 if (!cancelled) {
                     setMessages(response.data.messages);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setError('chat.load_error');
                 }
             })
             .finally(() => {
@@ -87,7 +95,7 @@ export default function ProjectChatDrawer({
         }
 
         const channel = echo.private(`project.${projectId}`);
-        channel.listen('.MessageSent', (event: { message: ChatMessage }) => {
+        const receiveMessage = (event: { message: ChatMessage }) => {
             const messageTaskId = event.message.task_id;
             if (
                 (activeTaskId === null && messageTaskId === null) ||
@@ -99,10 +107,11 @@ export default function ProjectChatDrawer({
                         : [...current, event.message],
                 );
             }
-        });
+        };
+        channel.listen('.MessageSent', receiveMessage);
 
         return () => {
-            channel.stopListening('.MessageSent');
+            channel.stopListening('.MessageSent', receiveMessage);
         };
     }, [activeTaskId, open, projectId]);
 
@@ -148,6 +157,7 @@ export default function ProjectChatDrawer({
         };
         setMessages((current) => [...current, optimistic]);
         setBody('');
+        setError(null);
 
         void axios
             .post<{ message: ChatMessage }>(
@@ -165,6 +175,10 @@ export default function ProjectChatDrawer({
                 setMessages((current) =>
                     current.filter((message) => message.id !== optimistic.id),
                 );
+                setBody((current) =>
+                    current ? `${trimmed}\n${current}` : trimmed,
+                );
+                setError('chat.send_error');
             });
     };
 
@@ -184,7 +198,7 @@ export default function ProjectChatDrawer({
                 <header className="flex items-center justify-between border-b-2 border-[var(--border-color)] p-4">
                     <div>
                         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                            TEAM CHAT
+                            {t('chat.title')}
                         </p>
                         <h2 className="font-bold">{projectKey}</h2>
                     </div>
@@ -203,7 +217,7 @@ export default function ProjectChatDrawer({
                         onClick={() => setActiveTaskId(null)}
                         className={`flex-1 border-r-2 border-[var(--border-color)] px-3 py-3 font-mono text-xs font-bold ${activeTaskId === null ? 'bg-[var(--accent-highlight)] text-[#09090B]' : ''}`}
                     >
-                        # PROJECT
+                        # {t('chat.project_tab')}
                     </button>
                     {taskId !== null && taskId !== undefined && (
                         <button
@@ -218,31 +232,45 @@ export default function ProjectChatDrawer({
                 <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
                     {loading ? (
                         <p className="font-mono text-xs text-[var(--text-secondary)]">
-                            Loading...
+                            {t('common.loading')}
                         </p>
                     ) : (
-                        messages.map((message) => (
+                        messages.map((message) => {
+                            const author = message.user ?? {
+                                name: t('common.former_member'),
+                            };
+
+                            return (
                             <div key={message.id} className="flex items-start gap-3">
                                 <UserAvatar
-                                    user={message.user}
+                                    user={author}
                                     size="sm"
                                 />
                                 <div className="min-w-0">
                                     <p className="font-mono text-[10px] font-bold uppercase">
-                                        {message.user.name}
+                                        {author.name}
                                     </p>
                                     <p className="mt-1 whitespace-pre-wrap break-words text-sm">
                                         {message.body}
                                     </p>
                                 </div>
                             </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
                 <form
                     onSubmit={send}
                     className="border-t-2 border-[var(--border-color)] p-3"
                 >
+                    {error && (
+                        <p
+                            role="alert"
+                            className="mb-2 text-sm text-[var(--accent-danger)]"
+                        >
+                            {t(error)}
+                        </p>
+                    )}
                     <textarea
                         value={body}
                         onChange={(event) => setBody(event.target.value)}
@@ -254,13 +282,13 @@ export default function ProjectChatDrawer({
                         }}
                         rows={3}
                         className="w-full resize-none border-2 border-[var(--border-color)] bg-[var(--bg-elevated)]"
-                        placeholder="MESSAGE..."
+                        placeholder={t('chat.placeholder')}
                     />
                     <button
                         type="submit"
                         className="mt-2 w-full border-2 border-[var(--border-color)] bg-[var(--accent-primary)] px-4 py-2 font-mono text-xs font-bold text-[var(--accent-text)]"
                     >
-                        SEND
+                        {t('chat.send')}
                     </button>
                 </form>
             </aside>

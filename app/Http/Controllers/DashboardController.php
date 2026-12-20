@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $workspaces = $user->workspaces()
             ->withCount('users')
             ->with([
-                'users:id,name',
+                'users:id,name,avatar_path',
                 'projects' => fn ($query) => $query->withCount([
                     'tasks',
                     'tasks as completed_tasks_count' => fn ($taskQuery) => $taskQuery

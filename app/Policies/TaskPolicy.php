@@ -37,7 +37,7 @@ class TaskPolicy
 
     public function comment(User $user, Task $task): bool
     {
-        return $this->canManageProject($user, $task->project);
+        return $this->isMember($user, $task);
     }
 
     private function canManageProject(User $user, Project $project): bool

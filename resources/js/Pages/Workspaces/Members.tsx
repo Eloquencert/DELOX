@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import UserAvatar from '@/Components/UI/UserAvatar';
+import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { PageProps } from '@/types';
 import { WorkspaceMember, WorkspaceRole } from '@/types/delox';
@@ -98,7 +98,7 @@ function MemberRow({
                     </select>
                 ) : (
                     <span className="rounded-full bg-sand/30 px-2.5 py-1 text-xs font-semibold capitalize text-[#5a3626]">
-                        {member.pivot.role}
+                        {t(`common.${member.pivot.role}`)}
                     </span>
                 )}
                 {canManageMembers && member.pivot.role !== 'owner' && (

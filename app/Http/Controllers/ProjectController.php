@@ -50,7 +50,7 @@ class ProjectController extends Controller
                     'fields' => implode(
                         ', ',
                         array_map(
-                            fn (string $field): string => __("activity.fields.$field"),
+                            fn (string $field): string => __("app.activity.fields.$field"),
                             $changedFields,
                         ),
                     ),
@@ -59,7 +59,7 @@ class ProjectController extends Controller
         }
 
         return to_route('projects.board', $project)
-            ->with('success', 'Project updated.');
+            ->with('success', __('app.flash.project_updated'));
     }
 
     public function destroy(Project $project): RedirectResponse
@@ -70,7 +70,7 @@ class ProjectController extends Controller
         $project->delete();
 
         return to_route('workspaces.show', $workspace)
-            ->with('success', 'Project deleted.');
+            ->with('success', __('app.flash.project_deleted'));
     }
 
     public function store(

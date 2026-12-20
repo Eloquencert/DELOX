@@ -31,22 +31,6 @@ class MessageSent implements ShouldBroadcastNow
     {
         $this->message->loadMissing('user');
 
-        return ['message' => $this->messagePayload()];
-    }
-
-    private function messagePayload(): array
-    {
-        return [
-            'id' => $this->message->getKey(),
-            'project_id' => $this->message->project_id,
-            'task_id' => $this->message->task_id,
-            'body' => $this->message->body,
-            'created_at' => $this->message->created_at?->toISOString(),
-            'user' => [
-                'id' => $this->message->user->getKey(),
-                'name' => $this->message->user->name,
-                'avatar_url' => $this->message->user->avatar_url,
-            ],
-        ];
+        return ['message' => $this->message->toChatPayload()];
     }
 }

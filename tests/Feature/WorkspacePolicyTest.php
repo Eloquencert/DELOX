@@ -68,7 +68,8 @@ class WorkspacePolicyTest extends TestCase
         $this->assertFalse($member->can('update', $task));
         $this->assertFalse($member->can('move', $task));
         $this->assertFalse($member->can('delete', $task));
-        $this->assertFalse($member->can('comment', $task));
+        $this->assertTrue($member->can('comment', $task));
+        $this->assertFalse($outsider->can('comment', $task));
         $this->assertTrue($admin->can('create', [Column::class, $project]));
         $this->assertTrue($admin->can('create', [Task::class, $project]));
         $this->assertTrue($admin->can('move', $task));

@@ -33,7 +33,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import axios from 'axios';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { History, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 
@@ -111,6 +111,7 @@ export default function Board({
     const [chatOpen, setChatOpen] = useState(false);
     const [chatTaskId, setChatTaskId] = useState<number | null>(null);
     const [chatUnread, setChatUnread] = useState(0);
+    const chatOpenRef = useRef(chatOpen);
     const { start: startActivityPolling, stop: stopActivityPolling } = usePoll(
         30_000,
         { only: ['activities'] },
@@ -126,6 +127,10 @@ export default function Board({
     });
 
     useEffect(() => {
+        chatOpenRef.current = chatOpen;
+    }, [chatOpen]);
+
+    useEffect(() => {
         setColumns(columns);
         setBoardHydrated(true);
     }, [columns, setColumns]);
@@ -134,9 +139,7 @@ export default function Board({
         const focusCreateTask = () => {
             window.setTimeout(() => {
                 document
-                    .querySelector<HTMLInputElement>(
-                        'input[aria-label="Create task"], input[aria-label="Створити завдання"]',
-                    )
+                    .querySelector<HTMLInputElement>('[data-create-task]')
                     ?.focus();
             }, 0);
         };
@@ -256,7 +259,7 @@ export default function Board({
                 addComment(event.comment),
             )
             .listen('.MessageSent', () => {
-                if (!chatOpen) {
+                if (!chatOpenRef.current) {
                     setChatUnread((count) => count + 1);
                 }
             });
@@ -291,7 +294,6 @@ export default function Board({
         removeTask,
         updateColumn,
         updateTask,
-        chatOpen,
     ]);
 
     const sensors = useSensors(
@@ -497,6 +499,12 @@ export default function Board({
         router.delete(route('projects.destroy', { project: project.id }));
     };
 
+    const openProjectChat = () => {
+        setChatTaskId(null);
+        setChatOpen(true);
+        setChatUnread(0);
+    };
+
     const openActivityFeed = () => {
         setActivityOpen(true);
         router.reload({ only: ['activities'] });
@@ -533,14 +541,10 @@ export default function Board({
                     <div className="hidden items-center gap-2 md:flex">
                         <button
                             type="button"
-                            onClick={() => {
-                                setChatTaskId(null);
-                                setChatOpen(true);
-                                setChatUnread(0);
-                            }}
+                            onClick={openProjectChat}
                             className="delox-brutal-interactive border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs font-bold"
                         >
-                            CHAT [{String(chatUnread).padStart(2, '0')}]
+                            {t('chat.button')} [{String(chatUnread).padStart(2, '0')}]
                         </button>
                         {canManageProjects && (
                             <Dropdown>
@@ -595,12 +599,12 @@ export default function Board({
                             className="rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary/40"
                         >
                             <option value="all">
-                                Priority: {t('common.all')}
+                                {t('board.priority_filter', { value: t('common.all') })}
                             </option>
                             {(['urgent', 'high', 'medium', 'low'] as const).map(
                                 (priority) => (
                                     <option key={priority} value={priority}>
-                                        Priority: {t(`board.priority_${priority}`)}
+                                        {t('board.priority_filter', { value: t(`board.priority_${priority}`) })}
                                     </option>
                                 ),
                             )}
@@ -630,6 +634,13 @@ export default function Board({
                         </select>
                     </div>
                     <div className="flex items-center gap-2 md:hidden">
+                        <button
+                            type="button"
+                            onClick={openProjectChat}
+                            className="rounded-xl border border-border px-3 py-2 font-mono text-xs font-bold text-ink-body"
+                        >
+                            {t('chat.button')} [{String(chatUnread).padStart(2, '0')}]
+                        </button>
                         {canManageProjects && (
                             <Dropdown>
                                 <Dropdown.Trigger>
@@ -701,11 +712,11 @@ export default function Board({
                                     className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle text-sm text-ink-body"
                                     aria-label={t('common.filter_priority')}
                                 >
-                                    <option value="all">Priority: {t('common.all')}</option>
+                                    <option value="all">{t('board.priority_filter', { value: t('common.all') })}</option>
                                     {(['urgent', 'high', 'medium', 'low'] as const).map(
                                         (priority) => (
                                             <option key={priority} value={priority}>
-                                                Priority: {t(`board.priority_${priority}`)}
+                                                {t('board.priority_filter', { value: t(`board.priority_${priority}`) })}
                                             </option>
                                         ),
                                     )}
@@ -735,7 +746,7 @@ export default function Board({
                         role="alert"
                         className="flex items-center justify-between gap-3 border-b border-[#c96a50]/30 bg-[#c96a50]/10 px-6 py-3 text-sm text-[#8f3822]"
                     >
-                        {error}
+                        {t(error)}
                         <button
                             type="button"
                             onClick={clearError}

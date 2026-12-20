@@ -21,6 +21,10 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Delox Demo', 'password' => 'password'],
         );
 
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
         $workspace = Workspace::query()->firstOrCreate(
             ['slug' => 'delox-demo'],
             ['name' => 'Delox Demo Workspace', 'owner_id' => $user->getKey()],

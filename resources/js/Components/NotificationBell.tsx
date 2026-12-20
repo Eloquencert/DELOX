@@ -13,11 +13,32 @@ type NotificationPageProps = PageProps<{
     unreadNotificationsCount: number;
 }>;
 
+const legacyTranslationKeys: Record<string, string> = {
+    assignment: 'notifications.assigned',
+    comment: 'notifications.commented_unknown',
+    due_soon: 'notifications.due_tomorrow',
+};
+
 export default function NotificationBell() {
     const { t, formatDateTime } = useTranslation();
     const [open, setOpen] = useState(false);
     const { notifications, unreadNotificationsCount } =
         usePage<NotificationPageProps>().props;
+
+    const notificationMessage = ({ data }: AppNotification) => {
+        if (data.translation_key) {
+            return t(data.translation_key, data.translation_replacements);
+        }
+
+        const legacyKey = legacyTranslationKeys[data.event];
+
+        return legacyKey
+            ? t(legacyKey, {
+                  task: `${data.project_key}-${data.task_number}`,
+                  title: data.task_title,
+              })
+            : data.message;
+    };
 
     const openNotification = (notification: AppNotification) => {
         const boardUrl = `${route('projects.board', {
@@ -125,7 +146,7 @@ export default function NotificationBell() {
                                 />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm leading-5 text-ink-body">
-                                        {notification.data.message}
+                                        {notificationMessage(notification)}
                                     </span>
                                     <time
                                         dateTime={notification.created_at}

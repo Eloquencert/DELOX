@@ -18,7 +18,7 @@ class ProjectBoardController extends Controller
         $project->load([
             'workspace',
             'columns.tasks' => fn ($query) => $query
-                ->with(['creator:id,name', 'assignee:id,name', 'comments.user:id,name'])
+                ->with(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name'])
                 ->orderBy('position'),
         ]);
 

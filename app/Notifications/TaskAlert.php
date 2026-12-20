@@ -9,6 +9,9 @@ use Illuminate\Notifications\Notification;
 
 class TaskAlert extends Notification
 {
+    /**
+     * @param  array<string, string>  $translationReplacements
+     */
     public function __construct(
         public readonly string $event,
         public readonly string $message,
@@ -17,43 +20,23 @@ class TaskAlert extends Notification
         public readonly int $taskId,
         public readonly int $taskNumber,
         public readonly string $taskTitle,
+        public readonly string $translationKey,
+        public readonly array $translationReplacements,
     ) {}
 
     public static function assigned(Task $task): self
     {
-        return self::forTask(
-            'assignment',
-            __('notifications.assigned', [
-                'task' => "{$task->project->key}-{$task->number}",
-                'title' => $task->title,
-            ]),
-            $task,
-        );
+        return self::forTask('assignment', 'notifications.assigned', $task);
     }
 
     public static function commented(Task $task, string $commenterName): self
     {
-        return self::forTask(
-            'comment',
-            __('notifications.commented', [
-                'name' => $commenterName,
-                'task' => "{$task->project->key}-{$task->number}",
-                'title' => $task->title,
-            ]),
-            $task,
-        );
+        return self::forTask('comment', 'notifications.commented', $task, ['name' => $commenterName]);
     }
 
     public static function dueTomorrow(Task $task): self
     {
-        return self::forTask(
-            'due_soon',
-            __('notifications.due_tomorrow', [
-                'task' => "{$task->project->key}-{$task->number}",
-                'title' => $task->title,
-            ]),
-            $task,
-        );
+        return self::forTask('due_soon', 'notifications.due_tomorrow', $task);
     }
 
     /**
@@ -65,7 +48,7 @@ class TaskAlert extends Notification
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|string|array<string, string>>
      */
     public function toDatabase(object $notifiable): array
     {
@@ -77,21 +60,36 @@ class TaskAlert extends Notification
             'task_id' => $this->taskId,
             'task_number' => $this->taskNumber,
             'task_title' => $this->taskTitle,
+            'translation_key' => $this->translationKey,
+            'translation_replacements' => $this->translationReplacements,
         ];
     }
 
-    private static function forTask(string $event, string $message, Task $task): self
-    {
+    /**
+     * @param  array<string, string>  $replacements
+     */
+    private static function forTask(
+        string $event,
+        string $translationKey,
+        Task $task,
+        array $replacements = [],
+    ): self {
         $task->loadMissing('project:id,key');
+        $replacements += [
+            'task' => "{$task->project->key}-{$task->number}",
+            'title' => $task->title,
+        ];
 
         return new self(
             $event,
-            $message,
+            __("app.{$translationKey}", $replacements),
             (int) $task->project_id,
             $task->project->key,
             (int) $task->getKey(),
             (int) $task->number,
             $task->title,
+            $translationKey,
+            $replacements,
         );
     }
 }

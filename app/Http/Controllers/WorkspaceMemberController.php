@@ -18,7 +18,7 @@ class WorkspaceMemberController extends Controller
 
         $workspace->users()->attach($member, ['role' => $request->validated('role')]);
 
-        return back()->with('success', "{$member->name} joined the workspace.");
+        return back()->with('success', __('app.flash.member_joined', ['name' => $member->name]));
     }
 
     public function update(
@@ -32,7 +32,7 @@ class WorkspaceMemberController extends Controller
             'role' => $request->validated('role'),
         ]);
 
-        return back()->with('success', 'Workspace role updated.');
+        return back()->with('success', __('app.flash.role_updated'));
     }
 
     public function destroy(Workspace $workspace, User $user): RedirectResponse
@@ -43,6 +43,6 @@ class WorkspaceMemberController extends Controller
 
         $workspace->users()->detach($user);
 
-        return back()->with('success', 'Workspace member removed.');
+        return back()->with('success', __('app.flash.member_removed'));
     }
 }

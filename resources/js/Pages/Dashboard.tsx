@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import UserAvatar from '@/Components/UI/UserAvatar';
+import UserAvatar from '@/Components/ui/UserAvatar';
 import CreateProjectModal from '@/Components/CreateProjectModal';
 import CreateWorkspaceModal from '@/Components/CreateWorkspaceModal';
 import { useTranslation } from '@/lib/i18n';
@@ -213,7 +213,9 @@ export default function Dashboard({
                                                 </div>
                                                 <div
                                                     className="flex items-center -space-x-1.5"
-                                                    aria-label={`${currentWorkspace.users_count ?? currentWorkspace.users?.length ?? 0} workspace members`}
+                                                    aria-label={t('common.workspace_members', {
+                                                        count: currentWorkspace.users_count ?? currentWorkspace.users?.length ?? 0,
+                                                    })}
                                                 >
                                                     {currentWorkspace.users
                                                         ?.slice(0, 4)

@@ -73,7 +73,7 @@ class MoveTaskRequest extends FormRequest
                     if ($neighbor !== null && (int) $neighbor->column_id !== (int) $columnId) {
                         $validator->errors()->add(
                             $neighborKey,
-                            'The neighboring task must belong to the destination column.',
+                            __('app.errors.stale_position'),
                         );
                     }
 
@@ -86,12 +86,12 @@ class MoveTaskRequest extends FormRequest
 
                 if ($this->input('prev_id') === $this->input('next_id')
                     && $this->input('prev_id') !== null) {
-                    $validator->errors()->add('next_id', 'The neighboring tasks must be different.');
+                    $validator->errors()->add('next_id', __('app.errors.neighbors_identical'));
                 }
 
                 if ($previous !== null && $next !== null
                     && strcmp($previous->position, $next->position) >= 0) {
-                    $validator->errors()->add('next_id', 'The neighboring tasks must be in position order.');
+                    $validator->errors()->add('next_id', __('app.errors.stale_position'));
                 }
             },
         ];
