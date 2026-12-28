@@ -126,32 +126,9 @@ export default function Welcome() {
                                 <p className="text-sm font-medium text-ink-muted">
                                     {t('welcome.footer')}
                                 </p>
-                                <nav
-                                    aria-label={t('common.footer')}
-                                    className="flex items-center gap-5 text-xs font-medium text-ink-muted"
-                                >
-                                    <a
-                                        href="#privacy"
-                                        className="hover:text-ink"
-                                    >
-                                        {t('welcome.privacy')}
-                                    </a>
-                                    <a
-                                        href="#terms"
-                                        className="hover:text-ink"
-                                    >
-                                        {t('welcome.terms')}
-                                    </a>
-                                    <a
-                                        href="mailto:hello@delox.app"
-                                        className="hover:text-ink"
-                                    >
-                                        {t('welcome.contact')}
-                                    </a>
-                                    <span className="tabular-nums">
-                                        © {new Date().getFullYear()} Delox
-                                    </span>
-                                </nav>
+                                <span className="text-xs font-medium tabular-nums text-ink-muted">
+                                    © {new Date().getFullYear()} Delox
+                                </span>
                             </div>
                         </footer>
                     </main>
