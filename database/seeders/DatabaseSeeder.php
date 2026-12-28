@@ -68,7 +68,7 @@ class DatabaseSeeder extends Seeder
 
             foreach ($titles as $title) {
                 $position = $indexing->generateKeyBetween($previousTaskPosition, null);
-                Task::query()->firstOrCreate(
+                $task = Task::query()->firstOrCreate(
                     ['project_id' => $project->getKey(), 'title' => $title],
                     [
                         'column_id' => $columns[$columnName]->getKey(),
@@ -78,6 +78,17 @@ class DatabaseSeeder extends Seeder
                     ],
                 );
                 $previousTaskPosition = $position;
+
+                if ($title === 'Build project board' && $task->wasRecentlyCreated) {
+                    $task->labels()->attach($project->labels()->firstOrCreate(
+                        ['name' => 'Feature'],
+                        ['color' => 'green'],
+                    ));
+                    $task->checklistItems()->createMany([
+                        ['title' => 'Columns', 'is_completed' => true],
+                        ['title' => 'Drag and drop'],
+                    ]);
+                }
             }
         }
     }

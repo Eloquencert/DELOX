@@ -35,6 +35,12 @@ class TaskPolicy
         return $this->canManageProject($user, $task->project);
     }
 
+    public function completeChecklist(User $user, Task $task): bool
+    {
+        return $this->canManageProject($user, $task->project)
+            || ((int) $task->assignee_id === (int) $user->getKey() && $this->isMember($user, $task));
+    }
+
     public function comment(User $user, Task $task): bool
     {
         return $this->isMember($user, $task);

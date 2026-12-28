@@ -252,6 +252,38 @@ button {
 }
 
 * {
-    scrollbar-color: var(--delox-stone) transparent;
+    scrollbar-color: var(--accent-highlight) transparent;
     scrollbar-width: thin;
+}
+
+@supports selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-color: auto;
+        scrollbar-width: auto;
+    }
+
+    *::-webkit-scrollbar {
+        width: 8px;
+        height: 12px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: var(--accent-highlight);
+        border: 1px solid var(--border-color);
+        border-radius: 0px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-hover);
+    }
+}
+
+html.is-dragging,
+html.is-dragging * {
+    cursor: grabbing !important;
 }

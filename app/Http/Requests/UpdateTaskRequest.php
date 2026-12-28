@@ -35,6 +35,12 @@ class UpdateTaskRequest extends FormRequest
                     ->where('workspace_id', $task->project->workspace_id),
             ],
             'due_date' => ['sometimes', 'nullable', 'date'],
+            'label_ids' => ['sometimes', 'array'],
+            'label_ids.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('labels', 'id')->where('project_id', $task->project_id),
+            ],
         ];
     }
 }

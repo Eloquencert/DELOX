@@ -34,6 +34,7 @@ class DevicePush extends Notification
     {
         $replacements = $this->data['translation_replacements'];
         $isChat = $this->data['event'] === 'chat_message';
+        $titleKey = $isChat && ($this->data['mentioned'] ?? false) ? 'chat_mention' : $this->data['event'];
         $body = $isChat
             ? $replacements['excerpt']
             : __("app.{$this->data['translation_key']}", $replacements);
@@ -42,7 +43,7 @@ class DevicePush extends Notification
             : "{$this->data['event']}-{$this->data['task_id']}";
 
         return (new WebPushMessage)
-            ->title(Str::limit(__("app.push.titles.{$this->data['event']}", $replacements), self::TITLE_LENGTH))
+            ->title(Str::limit(__("app.push.titles.{$titleKey}", $replacements), self::TITLE_LENGTH))
             ->body(Str::limit($body, self::BODY_LENGTH))
             ->icon('/icons/icon-192.png')
             ->badge('/icons/badge-96.png')

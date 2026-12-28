@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\Task;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,14 +19,15 @@ class ProjectBoardController extends Controller
         $project->load([
             'workspace',
             'columns.tasks' => fn ($query) => $query
-                ->with(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name'])
+                ->with(Task::BOARD_RELATIONS)
                 ->orderBy('position'),
         ]);
 
         return Inertia::render('Projects/Board', [
             'project' => $project->only(['id', 'name', 'key', 'description', 'workspace_id']),
             'columns' => $project->columns,
-            'members' => $project->workspace->users()->orderBy('name')->get(['users.id', 'users.name']),
+            'labels' => $project->labels()->get(['id', 'name', 'color']),
+            'members' => $project->workspace->users()->orderBy('name')->get(['users.id', 'users.name', 'users.avatar_path']),
             'activities' => $project->activities()
                 ->with('user:id,name')
                 ->latest()

@@ -15,6 +15,7 @@ class ChatMessageReceived extends Notification
     public function __construct(
         public readonly Message $chatMessage,
         public readonly int $unreadCount = 1,
+        public readonly bool $mentioned = false,
     ) {}
 
     /**
@@ -26,12 +27,13 @@ class ChatMessageReceived extends Notification
     }
 
     /**
-     * @return array<string, int|string|array<string, string>|null>
+     * @return array<string, bool|int|string|array<string, string>|null>
      */
     public function toDatabase(object $notifiable): array
     {
         $project = $this->chatMessage->project;
         $task = $this->chatMessage->task;
+        $translationKey = $this->mentioned ? 'notifications.chat_mention' : 'notifications.chat_message';
         $replacements = [
             'name' => $this->chatMessage->user?->name ?? __('app.common.former_member'),
             'chat' => $task === null ? $project->name : "{$project->key}-{$task->number}",
@@ -40,14 +42,15 @@ class ChatMessageReceived extends Notification
 
         return [
             'event' => 'chat_message',
-            'message' => __('app.notifications.chat_message', $replacements),
+            'message' => __("app.{$translationKey}", $replacements),
             'project_id' => (int) $project->getKey(),
             'project_key' => $project->key,
             'task_id' => $task?->getKey(),
             'task_number' => $task?->number,
             'task_title' => $task?->title,
             'unread_count' => $this->unreadCount,
-            'translation_key' => 'notifications.chat_message',
+            'mentioned' => $this->mentioned,
+            'translation_key' => $translationKey,
             'translation_replacements' => $replacements,
         ];
     }

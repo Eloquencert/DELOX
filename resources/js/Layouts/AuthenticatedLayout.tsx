@@ -29,6 +29,7 @@ import {
     ChevronDown,
     ChevronRight,
     Keyboard,
+    ListTodo,
     Menu,
     Plus,
     Search,
@@ -288,6 +289,26 @@ export default function AuthenticatedLayout({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
+                        <Link
+                            href={route('my-tasks')}
+                            aria-label={t('common.my_tasks')}
+                            title={t('common.my_tasks')}
+                            aria-current={
+                                page.component === 'MyTasks'
+                                    ? 'page'
+                                    : undefined
+                            }
+                            className={`mr-1 hidden h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:inline-flex ${
+                                page.component === 'MyTasks'
+                                    ? 'bg-surface-subtle text-ink'
+                                    : 'text-ink-body'
+                            }`}
+                        >
+                            <ListTodo size={18} aria-hidden="true" />
+                            <span className="hidden lg:inline">
+                                {t('common.my_tasks')}
+                            </span>
+                        </Link>
                         {!isProfilePage && canManageProjects && (
                             <button
                                 type="button"
@@ -402,6 +423,12 @@ export default function AuthenticatedLayout({
                             className={mobileItemClasses}
                         >
                             {t('common.overview')}
+                        </Link>
+                        <Link
+                            href={route('my-tasks')}
+                            className={mobileItemClasses}
+                        >
+                            {t('common.my_tasks')}
                         </Link>
                         {canManageProjects && (
                             <button

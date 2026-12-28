@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskAlert;
 use App\Services\ActivityLogger;
+use App\Services\MentionFinder;
 use Illuminate\Http\JsonResponse;
 
 class TaskCommentController extends Controller
@@ -18,6 +19,7 @@ class TaskCommentController extends Controller
         StoreTaskCommentRequest $request,
         Task $task,
         ActivityLogger $activityLogger,
+        MentionFinder $mentionFinder,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -45,8 +47,16 @@ class TaskCommentController extends Controller
             translationReplacements: ['task' => $taskCode],
         );
 
+        $mentioned = $mentionFinder->find($comment->body, $task->project->workspace)
+            ->reject(fn (User $member): bool => $member->is($user));
+        $mentioned->each(fn (User $member) => $member->notify(
+            TaskAlert::mentioned($task, $user->name),
+        ));
+
         $recipients = collect([$task->creator, $task->assignee])
-            ->filter(fn (?User $recipient): bool => $recipient !== null && $recipient->isNot($user))
+            ->filter(fn (?User $recipient): bool => $recipient !== null
+                && $recipient->isNot($user)
+                && ! $mentioned->contains($recipient))
             ->unique('id');
         $workspaceMemberIds = $task->project->workspace
             ->users()

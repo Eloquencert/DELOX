@@ -78,6 +78,42 @@ export interface ProjectActivity {
     user: Pick<User, 'id' | 'name'> | null;
 }
 
+export type LabelColor =
+    | 'zinc'
+    | 'red'
+    | 'amber'
+    | 'green'
+    | 'sky'
+    | 'violet'
+    | 'pink';
+
+export interface TaskLabel {
+    id: number;
+    name: string;
+    color: LabelColor;
+}
+
+export interface ChecklistItem {
+    id: number;
+    task_id: number;
+    title: string;
+    is_completed: boolean;
+}
+
+export interface AssignedTask {
+    id: number;
+    number: number;
+    title: string;
+    priority: TaskPriority;
+    due_date: string | null;
+    column: string;
+    project: Pick<WorkspaceProject, 'id' | 'name' | 'key'>;
+    workspace: string;
+    labels: TaskLabel[];
+    checklist_items_count: number;
+    completed_checklist_items_count: number;
+}
+
 export interface BoardTask {
     id: number;
     project_id: number;
@@ -93,6 +129,8 @@ export interface BoardTask {
     creator: Pick<User, 'id' | 'name'> | null;
     assignee: Pick<User, 'id' | 'name' | 'avatar_url'> | null;
     comments: TaskComment[];
+    labels: TaskLabel[];
+    checklist_items: ChecklistItem[];
 }
 
 export interface BoardColumn {

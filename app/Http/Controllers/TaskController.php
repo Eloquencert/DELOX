@@ -21,6 +21,7 @@ use App\Services\ActivityLogger;
 use App\Services\FractionalIndexingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
@@ -64,7 +65,7 @@ class TaskController extends Controller
             $task->assignee->notify(TaskAlert::assigned($task));
         }
 
-        $task->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
+        $task->load(Task::BOARD_RELATIONS);
 
         broadcast(new TaskCreated($task))->toOthers();
 
@@ -77,6 +78,7 @@ class TaskController extends Controller
         ActivityLogger $activityLogger,
     ): JsonResponse {
         $data = $request->validated();
+        $labelIds = Arr::pull($data, 'label_ids');
         /** @var User $user */
         $user = $request->user();
         $originalValues = [];
@@ -110,6 +112,10 @@ class TaskController extends Controller
 
         $task->save();
 
+        if ($labelIds !== null && array_filter($task->labels()->sync($labelIds)) !== []) {
+            $changedFields[] = 'labels';
+        }
+
         if ($changedFields !== []) {
             $fieldLabels = [
                 'title' => 'title',
@@ -117,6 +123,7 @@ class TaskController extends Controller
                 'priority' => 'priority',
                 'assignee_id' => 'assignee',
                 'due_date' => 'due date',
+                'labels' => 'labels',
             ];
             $labels = array_map(
                 fn (string $field): string => $fieldLabels[$field] ?? $field,
@@ -154,7 +161,7 @@ class TaskController extends Controller
             }
         }
 
-        $task->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
+        $task->load(Task::BOARD_RELATIONS);
 
         broadcast(new TaskUpdated($task))->toOthers();
 
@@ -186,7 +193,7 @@ class TaskController extends Controller
             $lockedTask->position = $indexing->generateKeyBetween($previousPosition, $nextPosition);
             $lockedTask->save();
 
-            return $lockedTask->load(['creator:id,name', 'assignee:id,name,avatar_path', 'comments.user:id,name']);
+            return $lockedTask->load(Task::BOARD_RELATIONS);
         });
 
         if ((int) $task->column_id !== $previousColumnId) {

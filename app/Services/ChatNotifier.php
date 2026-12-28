@@ -13,19 +13,31 @@ use Illuminate\Notifications\DatabaseNotification;
 
 class ChatNotifier
 {
+    public function __construct(private readonly MentionFinder $mentionFinder) {}
+
     /**
      * Keeps at most one unread notification per chat, so a lively conversation does not flood the bell.
+     * Mentions stay separate, otherwise the next message would hide them.
      */
     public function notify(Message $message): void
     {
         $message->loadMissing(['project.workspace', 'task', 'user']);
 
+        $mentioned = $this->mentionFinder->find($message->body, $message->project->workspace);
+
         $message->project->workspace
             ->users()
             ->whereKeyNot($message->user_id)
             ->get()
-            ->each(function (User $recipient) use ($message): void {
-                $previous = $this->unread($recipient, (int) $message->project_id, $message->task_id);
+            ->each(function (User $recipient) use ($message, $mentioned): void {
+                if ($mentioned->contains($recipient)) {
+                    $recipient->notify(new ChatMessageReceived($message, mentioned: true));
+
+                    return;
+                }
+
+                $previous = $this->unread($recipient, (int) $message->project_id, $message->task_id)
+                    ->reject(fn (DatabaseNotification $notification): bool => $notification->data['mentioned'] ?? false);
                 $unreadCount = 1 + (int) $previous->sum(
                     fn (DatabaseNotification $notification): int => $notification->data['unread_count'] ?? 1,
                 );

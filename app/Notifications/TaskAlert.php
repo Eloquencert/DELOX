@@ -34,6 +34,11 @@ class TaskAlert extends Notification
         return self::forTask('comment', 'notifications.commented', $task, ['name' => $commenterName]);
     }
 
+    public static function mentioned(Task $task, string $commenterName): self
+    {
+        return self::forTask('mention', 'notifications.mentioned', $task, ['name' => $commenterName]);
+    }
+
     public static function dueTomorrow(Task $task): self
     {
         return self::forTask('due_soon', 'notifications.due_tomorrow', $task);

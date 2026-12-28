@@ -1,29 +1,12 @@
 import { BoardTask } from '@/types/delox';
+import LabelBadge from '@/Components/ui/LabelBadge';
+import PriorityBadge from '@/Components/ui/PriorityBadge';
 import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-    AlertTriangle,
-    BarChart2,
-    CalendarDays,
-    MessageSquare,
-} from 'lucide-react';
+import { CalendarDays, ListChecks, MessageSquare } from 'lucide-react';
 import { memo } from 'react';
-
-const priorityStyles: Record<BoardTask['priority'], string> = {
-    low: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200',
-    medium: 'bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300',
-    high: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
-    urgent: 'bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-300',
-};
-
-const priorityIcons = {
-    low: BarChart2,
-    medium: BarChart2,
-    high: AlertTriangle,
-    urgent: AlertTriangle,
-} as const;
 
 interface TaskCardProps {
     task: BoardTask;
@@ -41,7 +24,9 @@ function TaskCard({
     highlighted = false,
 }: TaskCardProps) {
     const { t, formatDate } = useTranslation();
-    const PriorityIcon = priorityIcons[task.priority];
+    const completedItems = task.checklist_items.filter(
+        (item) => item.is_completed,
+    ).length;
     const today = new Intl.DateTimeFormat('en-CA').format(new Date());
     const isOverdue = task.due_date !== null && task.due_date < today;
     const {
@@ -86,31 +71,36 @@ function TaskCard({
                 <span className="font-mono text-xs tabular-nums text-ink-muted">
                     {projectKey}-{task.number}
                 </span>
-                <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${priorityStyles[task.priority]}`}
-                >
-                    <PriorityIcon
-                        size={12}
-                        strokeWidth={2.25}
-                        aria-hidden="true"
-                    />
-                    <span className="inline-block first-letter:uppercase">
-                        {t(`board.priority_${task.priority}`)}
-                    </span>
-                </span>
+                <PriorityBadge priority={task.priority} />
             </div>
             <p className="text-sm font-medium leading-5 text-ink">
                 {task.title}
             </p>
-            {(task.due_date || task.comments.length > 0 || task.assignee) && (
+            {task.labels.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                    {task.labels.map((label) => (
+                        <LabelBadge key={label.id} label={label} />
+                    ))}
+                </div>
+            )}
+            {(task.due_date ||
+                task.comments.length > 0 ||
+                task.checklist_items.length > 0 ||
+                task.assignee) && (
                 <div className="mt-3 flex min-h-7 items-center justify-between gap-2 text-xs text-ink-muted">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         {task.due_date && (
                             <span
                                 className={`inline-flex items-center gap-1 tabular-nums ${isOverdue ? 'font-semibold text-danger' : ''}`}
                             >
                                 <CalendarDays size={14} aria-hidden="true" />
                                 {formatDate(task.due_date)}
+                            </span>
+                        )}
+                        {task.checklist_items.length > 0 && (
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                                <ListChecks size={14} aria-hidden="true" />
+                                {completedItems}/{task.checklist_items.length}
                             </span>
                         )}
                         {task.comments.length > 0 && (

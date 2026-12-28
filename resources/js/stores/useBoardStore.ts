@@ -1,12 +1,14 @@
-import { BoardColumn, BoardTask, TaskComment } from '@/types/delox';
+import { BoardColumn, BoardTask, TaskComment, TaskLabel } from '@/types/delox';
 import axios from 'axios';
 import { create } from 'zustand';
 
 interface BoardState {
     columns: BoardColumn[];
+    labels: TaskLabel[];
     activeTaskId: number | null;
     error: string | null;
     setColumns: (columns: BoardColumn[]) => void;
+    setLabels: (labels: TaskLabel[]) => void;
     setActiveTaskId: (taskId: number | null) => void;
     clearError: () => void;
     setError: (error: string) => void;
@@ -51,10 +53,30 @@ function sortColumns(columns: BoardColumn[]): BoardColumn[] {
 
 export const useBoardStore = create<BoardState>((set, get) => ({
     columns: [],
+    labels: [],
     activeTaskId: null,
     error: null,
 
     setColumns: (columns) => set({ columns: sortColumns(columns), error: null }),
+    setLabels: (labels) =>
+        set((state) => ({
+            labels,
+            columns: state.columns.map((column) => ({
+                ...column,
+                tasks: column.tasks.map((task) =>
+                    task.labels.length === 0
+                        ? task
+                        : {
+                              ...task,
+                              labels: labels.filter((label) =>
+                                  task.labels.some(
+                                      (taskLabel) => taskLabel.id === label.id,
+                                  ),
+                              ),
+                          },
+                ),
+            })),
+        })),
     setActiveTaskId: (activeTaskId) => set({ activeTaskId }),
     clearError: () => set({ error: null }),
     setError: (error) => set({ error }),

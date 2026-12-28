@@ -7,6 +7,7 @@ import {
     FolderKanban,
     Keyboard,
     Languages,
+    ListTodo,
     LucideIcon,
     Moon,
     Plus,
@@ -107,6 +108,12 @@ export default function CommandPalette({
                   },
               ]
             : []),
+        {
+            id: 'my-tasks',
+            label: t('common.my_tasks'),
+            icon: ListTodo,
+            run: () => router.visit(route('my-tasks')),
+        },
         ...auth.workspaces.map((workspace) => ({
             id: `workspace-${workspace.id}`,
             label: workspace.name,

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MyTasksController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectBoardController;
@@ -49,6 +52,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
+
     Route::post('/workspaces', [WorkspaceController::class, 'store'])->name('workspaces.store');
     Route::delete('/workspaces/{workspace}', [WorkspaceController::class, 'destroy'])
         ->name('workspaces.destroy');
@@ -86,6 +91,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
     Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])
         ->name('tasks.comments.store');
+    Route::post('/tasks/{task}/checklist-items', [ChecklistItemController::class, 'store'])
+        ->name('checklist-items.store');
+    Route::patch('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'update'])
+        ->name('checklist-items.update');
+    Route::delete('/checklist-items/{checklistItem}', [ChecklistItemController::class, 'destroy'])
+        ->name('checklist-items.destroy');
+
+    Route::post('/projects/{project}/labels', [LabelController::class, 'store'])->name('labels.store');
+    Route::patch('/labels/{label}', [LabelController::class, 'update'])->name('labels.update');
+    Route::delete('/labels/{label}', [LabelController::class, 'destroy'])->name('labels.destroy');
 
     Route::post('/projects/{project}/columns', [ColumnController::class, 'store'])
         ->name('columns.store');

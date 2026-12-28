@@ -1,8 +1,11 @@
+import MentionText from '@/Components/MentionText';
+import MentionTextarea from '@/Components/MentionTextarea';
 import UserAvatar from '@/Components/ui/UserAvatar';
 import { useTranslation } from '@/lib/i18n';
 import { isModalOpen } from '@/lib/shortcuts';
 import { useRealtimeReconnect } from '@/lib/useRealtimeReconnect';
 import { PageProps } from '@/types';
+import { User } from '@/types/delox';
 import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { SendHorizontal, X } from 'lucide-react';
@@ -25,6 +28,7 @@ interface ProjectChatDrawerProps {
     projectId: number;
     projectName: string;
     projectKey: string;
+    members: User[];
     taskId: number | null;
     taskNumber: number | null;
     onSelectChat: (taskId: number | null) => void;
@@ -54,6 +58,7 @@ export default function ProjectChatDrawer({
     projectId,
     projectName,
     projectKey,
+    members,
     taskId,
     taskNumber,
     onSelectChat,
@@ -364,7 +369,10 @@ export default function ProjectChatDrawer({
                                         </p>
                                     )}
                                     <p className="whitespace-pre-wrap break-words text-sm leading-5">
-                                        {message.body}
+                                        <MentionText
+                                            text={message.body}
+                                            members={members}
+                                        />
                                     </p>
                                     {message.created_at && (
                                         <time
@@ -389,10 +397,12 @@ export default function ProjectChatDrawer({
                         </p>
                     )}
                     <div className="flex items-stretch gap-2">
-                        <textarea
+                        <MentionTextarea
                             ref={inputRef}
                             value={body}
-                            onChange={(event) => setBody(event.target.value)}
+                            members={members}
+                            onValueChange={setBody}
+                            wrapperClassName="min-w-0 flex-1"
                             onKeyDown={(event) => {
                                 if (
                                     event.key === 'Enter' &&
@@ -407,7 +417,7 @@ export default function ProjectChatDrawer({
                             maxLength={5000}
                             aria-label={t('chat.placeholder')}
                             placeholder={t('chat.placeholder')}
-                            className="min-w-0 flex-1 resize-none border border-border bg-surface text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
+                            className="block h-full w-full resize-none border border-border bg-surface text-ink-body placeholder:text-ink-muted focus:border-accent-primary focus:outline-none focus:ring-1 focus:ring-accent-primary"
                         />
                         <button
                             type="submit"

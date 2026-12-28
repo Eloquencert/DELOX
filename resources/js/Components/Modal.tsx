@@ -36,7 +36,6 @@ export default function Modal({
         <Transition show={show} leave="duration-200">
             <Dialog
                 as="div"
-                id="modal"
                 data-modal
                 className="fixed inset-0 z-[80] flex transform items-center justify-center overflow-y-auto px-4 py-6 transition-all"
                 onClose={close}

@@ -1,8 +1,10 @@
 import ActivityFeed from '@/Components/ActivityFeed';
+import BoardCalendar from '@/Components/BoardCalendar';
 import BoardColumn from '@/Components/BoardColumn';
 import ProjectChatDrawer from '@/Components/Chat/ProjectChatDrawer';
 import Dropdown from '@/Components/Dropdown';
 import InputError from '@/Components/InputError';
+import ManageLabelsModal from '@/Components/ManageLabelsModal';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
@@ -23,17 +25,21 @@ import {
     BoardTask,
     ProjectActivity,
     ProjectBoard,
+    TaskLabel,
     TaskPriority,
     User,
 } from '@/types/delox';
 import {
+    closestCenter,
     closestCorners,
+    CollisionDetection,
     DndContext,
     DragOverlay,
     DragStartEvent,
     DragEndEvent,
     KeyboardCode,
     KeyboardSensor,
+    pointerWithin,
     PointerSensor,
     useSensor,
     useSensors,
@@ -48,12 +54,15 @@ import axios from 'axios';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+    CalendarDays,
+    Columns3,
     History,
     MessageSquare,
     MoreHorizontal,
     Pencil,
     Plus,
     SlidersHorizontal,
+    Tag,
     Trash2,
     X,
 } from 'lucide-react';
@@ -62,6 +71,7 @@ interface BoardPageProps {
     project: ProjectBoard;
     columns: BoardColumnType[];
     activities: ProjectActivity[];
+    labels: TaskLabel[];
     members: User[];
     canManageProjects: boolean;
 }
@@ -77,6 +87,10 @@ const badgeClasses =
 
 interface TaskEvent {
     task: BoardTask;
+}
+
+interface LabelsEvent {
+    labels: TaskLabel[];
 }
 
 interface TaskDeletedEvent {
@@ -106,20 +120,80 @@ function removeQueryParameter(name: string): void {
     });
 }
 
+/**
+ * Picks the drop target from the pointer position, so a task moves to another
+ * column as soon as the cursor is over it, wherever the dragged card sits.
+ */
+const detectBoardCollisions: CollisionDetection = (args) => {
+    const isColumn = (container: { data: { current?: { type?: string } } }) =>
+        container.data.current?.type === 'column';
+    const columns = args.droppableContainers.filter(isColumn);
+
+    if (args.active.data.current?.type === 'column') {
+        return closestCenter({ ...args, droppableContainers: columns });
+    }
+
+    const pointer = args.pointerCoordinates;
+
+    if (!pointer) {
+        return closestCorners(args);
+    }
+
+    const hits = pointerWithin(args);
+    const taskHit = hits.find(
+        (hit) => hit.data?.droppableContainer.data.current?.type === 'task',
+    );
+
+    if (taskHit) {
+        return [taskHit];
+    }
+
+    const columnHit = hits.find((hit) =>
+        hit.data ? isColumn(hit.data.droppableContainer) : false,
+    );
+
+    if (!columnHit) {
+        return closestCenter({ ...args, droppableContainers: columns });
+    }
+
+    const columnId = columnHit.data?.droppableContainer.data.current?.columnId;
+    const tasksInColumn = args.droppableContainers.filter(
+        (container) =>
+            container.id !== args.active.id &&
+            container.data.current?.type === 'task' &&
+            container.data.current.columnId === columnId,
+    );
+    const lastTaskBottom = Math.max(
+        ...tasksInColumn.map(
+            (container) =>
+                args.droppableRects.get(container.id)?.bottom ?? -Infinity,
+        ),
+    );
+
+    if (tasksInColumn.length === 0 || pointer.y > lastTaskBottom) {
+        return [columnHit];
+    }
+
+    return closestCenter({ ...args, droppableContainers: tasksInColumn });
+};
+
 export default function Board({
     project,
     columns,
     activities,
+    labels,
     members,
     canManageProjects,
 }: BoardPageProps) {
     const { t } = useTranslation();
-    const { notifications } = usePage<
+    const { auth, notifications } = usePage<
         PageProps<{ notifications: AppNotification[] }>
     >().props;
     const boardColumns = useBoardStore((state) => state.columns);
     const activeTaskId = useBoardStore((state) => state.activeTaskId);
     const error = useBoardStore((state) => state.error);
+    const boardLabels = useBoardStore((state) => state.labels);
+    const setLabels = useBoardStore((state) => state.setLabels);
     const setColumns = useBoardStore((state) => state.setColumns);
     const setActiveTaskId = useBoardStore((state) => state.setActiveTaskId);
     const clearError = useBoardStore((state) => state.clearError);
@@ -138,6 +212,9 @@ export default function Board({
         'all',
     );
     const [assigneeFilter, setAssigneeFilter] = useState('all');
+    const [labelFilter, setLabelFilter] = useState('all');
+    const [view, setView] = useState<'board' | 'calendar'>('board');
+    const [managingLabels, setManagingLabels] = useState(false);
     const [newColumnName, setNewColumnName] = useState('');
     const [creatingColumn, setCreatingColumn] = useState(false);
     const [editingProject, setEditingProject] = useState(false);
@@ -180,21 +257,23 @@ export default function Board({
     );
 
     useRealtimeReconnect(() =>
-        router.reload({ only: ['columns', 'activities'] }),
+        router.reload({ only: ['columns', 'labels', 'activities'] }),
     );
 
     useEffect(() => {
         setColumns(columns);
+        setLabels(labels);
         setBoardHydrated(true);
-    }, [columns, setColumns]);
+    }, [columns, labels, setColumns, setLabels]);
 
     useEffect(() => {
         const focusCreateTask = () => {
+            setView('board');
             window.setTimeout(() => {
                 document
                     .querySelector<HTMLInputElement>('[data-create-task]')
                     ?.focus();
-            }, 0);
+            }, 50);
         };
 
         const handleShortcut = (event: KeyboardEvent) => {
@@ -329,6 +408,9 @@ export default function Board({
             .listen('.ColumnDeleted', (event: ColumnDeletedEvent) =>
                 removeColumn(event.columnId),
             )
+            .listen('.LabelsChanged', (event: LabelsEvent) =>
+                setLabels(event.labels),
+            )
             .listen('.TaskCommentCreated', (event: CommentEvent) =>
                 addComment(event.comment),
             );
@@ -361,6 +443,7 @@ export default function Board({
         project.id,
         removeColumn,
         removeTask,
+        setLabels,
         updateColumn,
         updateTask,
     ]);
@@ -387,10 +470,17 @@ export default function Board({
         allTasks.find((task) => task.id === draggedTaskId) ?? null;
     const draggedColumn =
         boardColumns.find((column) => column.id === draggedColumnId) ?? null;
+    // A deleted label must not keep hiding every task.
+    const activeLabelFilter = boardLabels.some(
+        (label) => label.id.toString() === labelFilter,
+    )
+        ? labelFilter
+        : 'all';
     const activeFilterCount =
         (search.trim() ? 1 : 0) +
         (priorityFilter !== 'all' ? 1 : 0) +
-        (assigneeFilter !== 'all' ? 1 : 0);
+        (assigneeFilter !== 'all' ? 1 : 0) +
+        (activeLabelFilter !== 'all' ? 1 : 0);
 
     const unreadInChat = (taskId: number | null) =>
         notifications
@@ -408,6 +498,7 @@ export default function Board({
         setSearch('');
         setPriorityFilter('all');
         setAssigneeFilter('all');
+        setLabelFilter('all');
     };
 
     const filteredColumns = useMemo(() => {
@@ -430,10 +521,21 @@ export default function Board({
                         ? task.assignee_id === null
                         : task.assignee_id?.toString() === assigneeFilter);
 
-                return matchesSearch && matchesPriority && matchesAssignee;
+                const matchesLabel =
+                    activeLabelFilter === 'all' ||
+                    task.labels.some(
+                        (label) => label.id.toString() === activeLabelFilter,
+                    );
+
+                return (
+                    matchesSearch &&
+                    matchesPriority &&
+                    matchesAssignee &&
+                    matchesLabel
+                );
             }),
         }));
-    }, [assigneeFilter, boardColumns, priorityFilter, project.key, search]);
+    }, [activeLabelFilter, assigneeFilter, boardColumns, priorityFilter, project.key, search]);
 
     const createColumn = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -464,6 +566,14 @@ export default function Board({
             setCreatingColumn(false);
         }
     };
+
+    const isDragging = draggedTaskId !== null || draggedColumnId !== null;
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('is-dragging', isDragging);
+
+        return () => document.documentElement.classList.remove('is-dragging');
+    }, [isDragging]);
 
     const startDrag = ({ active }: DragStartEvent) => {
         const activeData = active.data.current;
@@ -618,7 +728,7 @@ export default function Board({
         <AuthenticatedLayout>
             <Head title={`${project.key} · ${project.name}`} />
 
-            <main className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
+            <main className="flex h-[calc(100dvh-4rem-1px)] min-h-0 flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
                 <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 border-b border-border bg-surface px-4 py-3 md:px-6">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span className="hidden rounded-lg bg-surface-subtle px-2 py-1 font-mono text-xs font-semibold tabular-nums text-ink-body sm:inline">
@@ -646,9 +756,9 @@ export default function Board({
                     </div>
 
                     <div
-                        className={`${filtersOpen ? 'grid' : 'hidden'} order-last w-full grid-cols-2 gap-2 lg:order-none lg:flex lg:w-auto`}
+                        className={`${filtersOpen ? 'grid' : 'hidden'} order-last w-full grid-cols-2 gap-2 xl:order-none xl:flex xl:w-auto`}
                     >
-                        <div className="relative col-span-2 lg:w-44">
+                        <div className="relative col-span-2 xl:w-44">
                             <input
                                 id="task-search"
                                 type="search"
@@ -665,7 +775,7 @@ export default function Board({
                             {search === '' && (
                                 <span
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute inset-y-0 right-2 hidden items-center peer-focus:hidden lg:flex"
+                                    className="pointer-events-none absolute inset-y-0 right-2 hidden items-center peer-focus:hidden xl:flex"
                                 >
                                     <Kbd>/</Kbd>
                                 </span>
@@ -679,7 +789,7 @@ export default function Board({
                                 )
                             }
                             aria-label={t('common.filter_priority')}
-                            className={`${fieldClasses} lg:w-40`}
+                            className={`${fieldClasses} xl:w-40`}
                         >
                             <option value="all">
                                 {t('board.priority_filter', {
@@ -704,7 +814,7 @@ export default function Board({
                                 setAssigneeFilter(event.target.value)
                             }
                             aria-label={t('common.filter_assignee')}
-                            className={`${fieldClasses} lg:w-40`}
+                            className={`${fieldClasses} xl:w-40`}
                         >
                             <option value="all">
                                 {t('common.all_assignees')}
@@ -718,6 +828,25 @@ export default function Board({
                                 {t('common.unassigned')}
                             </option>
                         </select>
+                        {boardLabels.length > 0 && (
+                            <select
+                                value={activeLabelFilter}
+                                onChange={(event) =>
+                                    setLabelFilter(event.target.value)
+                                }
+                                aria-label={t('common.filter_label')}
+                                className={`${fieldClasses} col-span-2 xl:w-40`}
+                            >
+                                <option value="all">
+                                    {t('common.all_labels')}
+                                </option>
+                                {boardLabels.map((label) => (
+                                    <option key={label.id} value={label.id}>
+                                        {label.name}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         {activeFilterCount > 0 && (
                             <button
                                 type="button"
@@ -726,7 +855,7 @@ export default function Board({
                                 className={`${toolbarButtonClasses} col-span-2`}
                             >
                                 <X size={16} aria-hidden="true" />
-                                <span className="lg:sr-only">
+                                <span className="xl:sr-only">
                                     {t('common.clear_filters')}
                                 </span>
                             </button>
@@ -734,12 +863,40 @@ export default function Board({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                        <div
+                            role="group"
+                            aria-label={t('board.view')}
+                            className="flex h-10 overflow-hidden rounded-xl border border-border bg-surface"
+                        >
+                            {(
+                                [
+                                    ['board', Columns3],
+                                    ['calendar', CalendarDays],
+                                ] as const
+                            ).map(([option, Icon]) => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    onClick={() => setView(option)}
+                                    aria-pressed={view === option}
+                                    aria-label={t(`board.view_${option}`)}
+                                    title={t(`board.view_${option}`)}
+                                    className={`flex w-10 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary ${
+                                        view === option
+                                            ? 'bg-highlight text-highlight-text'
+                                            : 'text-ink-body hover:bg-surface-subtle'
+                                    }`}
+                                >
+                                    <Icon size={16} aria-hidden="true" />
+                                </button>
+                            ))}
+                        </div>
                         <button
                             type="button"
                             onClick={() => setFiltersOpen((open) => !open)}
                             aria-label={t('common.filters')}
                             aria-expanded={filtersOpen}
-                            className={`${toolbarButtonClasses} lg:hidden`}
+                            className={`${toolbarButtonClasses} xl:hidden`}
                         >
                             <SlidersHorizontal size={16} aria-hidden="true" />
                             <span className="hidden sm:inline">
@@ -759,7 +916,7 @@ export default function Board({
                             className={toolbarButtonClasses}
                         >
                             <History size={16} aria-hidden="true" />
-                            <span className="hidden xl:inline">
+                            <span className="hidden 2xl:inline">
                                 {t('common.activity')}
                             </span>
                         </button>
@@ -811,6 +968,14 @@ export default function Board({
                                     </button>
                                     <button
                                         type="button"
+                                        onClick={() => setManagingLabels(true)}
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-ink-body hover:bg-surface-subtle"
+                                    >
+                                        <Tag size={15} aria-hidden="true" />
+                                        {t('board.manage_labels')}
+                                    </button>
+                                    <button
+                                        type="button"
                                         onClick={() => void deleteProject()}
                                         className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-danger hover:bg-danger hover:text-danger-text"
                                     >
@@ -840,9 +1005,16 @@ export default function Board({
                 )}
 
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-4 md:pb-2">
+                    {view === 'calendar' ? (
+                        <BoardCalendar
+                            columns={filteredColumns}
+                            projectKey={project.key}
+                            onOpenTask={(task) => setActiveTaskId(task.id)}
+                        />
+                    ) : (
                     <DndContext
                         sensors={canManageProjects ? sensors : []}
-                        collisionDetection={closestCorners}
+                        collisionDetection={detectBoardCollisions}
                         onDragStart={startDrag}
                         onDragEnd={finishDrag}
                         onDragCancel={() => {
@@ -945,6 +1117,7 @@ export default function Board({
                         document.body,
                     )}
                     </DndContext>
+                    )}
                 </div>
             </main>
 
@@ -963,6 +1136,8 @@ export default function Board({
                 task={selectedTask}
                 columns={boardColumns}
                 members={members}
+                labels={boardLabels}
+                currentUserId={auth.user.id}
                 projectKey={project.key}
                 canManage={canManageProjects}
                 unreadChatMessages={
@@ -986,6 +1161,7 @@ export default function Board({
                     projectId={project.id}
                     projectName={project.name}
                     projectKey={project.key}
+                    members={members}
                     taskId={chatTaskId}
                     taskNumber={
                         allTasks.find((task) => task.id === chatTaskId)
@@ -995,6 +1171,14 @@ export default function Board({
                     onClose={closeChat}
                 />
             )}
+
+            <ManageLabelsModal
+                show={managingLabels}
+                projectId={project.id}
+                labels={boardLabels}
+                onLabelsChanged={setLabels}
+                onClose={() => setManagingLabels(false)}
+            />
 
             <Modal show={editingProject} onClose={closeProjectForm} maxWidth="lg">
                 <form onSubmit={saveProject} className="p-6 sm:p-7">

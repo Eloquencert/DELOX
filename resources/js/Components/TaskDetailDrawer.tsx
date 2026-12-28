@@ -1,6 +1,11 @@
 import DangerButton from '@/Components/DangerButton';
+import MentionText from '@/Components/MentionText';
+import MentionTextarea from '@/Components/MentionTextarea';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import TaskChecklist from '@/Components/TaskChecklist';
+import LabelBadge from '@/Components/ui/LabelBadge';
+import { labelDotClasses } from '@/lib/labels';
 import { useTranslation } from '@/lib/i18n';
 import { isModalOpen } from '@/lib/shortcuts';
 import { confirmAction } from '@/stores/useConfirmStore';
@@ -8,6 +13,7 @@ import {
     BoardColumn,
     BoardTask,
     TaskComment,
+    TaskLabel,
     TaskPriority,
     User,
 } from '@/types/delox';
@@ -19,6 +25,8 @@ interface TaskDetailDrawerProps {
     task: BoardTask | null;
     columns: BoardColumn[];
     members: User[];
+    labels: TaskLabel[];
+    currentUserId: number;
     projectKey: string;
     canManage: boolean;
     unreadChatMessages: number;
@@ -47,6 +55,8 @@ export default function TaskDetailDrawer({
     task,
     columns,
     members,
+    labels,
+    currentUserId,
     projectKey,
     canManage,
     unreadChatMessages,
@@ -64,6 +74,7 @@ export default function TaskDetailDrawer({
     const [priority, setPriority] = useState<TaskPriority>('medium');
     const [assigneeId, setAssigneeId] = useState('');
     const [dueDate, setDueDate] = useState('');
+    const [labelIds, setLabelIds] = useState<number[]>([]);
     const [commentBody, setCommentBody] = useState('');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -78,6 +89,7 @@ export default function TaskDetailDrawer({
         setPriority(task.priority);
         setAssigneeId(task.assignee_id?.toString() ?? '');
         setDueDate(task.due_date ?? '');
+        setLabelIds(task.labels.map((label) => label.id));
         setCommentBody('');
         setError(null);
     }, [task?.id]);
@@ -126,6 +138,9 @@ export default function TaskDetailDrawer({
                     priority,
                     assignee_id: assigneeId ? Number(assigneeId) : null,
                     due_date: dueDate || null,
+                    label_ids: labels
+                        .filter((label) => labelIds.includes(label.id))
+                        .map((label) => label.id),
                 },
             );
 
@@ -378,6 +393,68 @@ export default function TaskDetailDrawer({
                         </label>
                     </div>
 
+                    {(labels.length > 0 || task.labels.length > 0) && (
+                        <div role="group" aria-label={t('task.labels')}>
+                            <span className={labelClasses}>
+                                {t('task.labels')}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                                {canManage
+                                    ? labels.map((label) => {
+                                          const selected = labelIds.includes(
+                                              label.id,
+                                          );
+
+                                          return (
+                                              <button
+                                                  key={label.id}
+                                                  type="button"
+                                                  aria-pressed={selected}
+                                                  onClick={() =>
+                                                      setLabelIds((ids) =>
+                                                          selected
+                                                              ? ids.filter(
+                                                                    (id) =>
+                                                                        id !==
+                                                                        label.id,
+                                                                )
+                                                              : [
+                                                                    ...ids,
+                                                                    label.id,
+                                                                ],
+                                                      )
+                                                  }
+                                                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+                                                      selected
+                                                          ? 'border-ink bg-ink text-canvas'
+                                                          : 'border-border-subtle text-ink-muted hover:border-ink hover:text-ink'
+                                                  }`}
+                                              >
+                                                  <span
+                                                      className={`size-2 shrink-0 rounded-full ${labelDotClasses[label.color]}`}
+                                                      aria-hidden="true"
+                                                  />
+                                                  <span className="truncate">
+                                                      {label.name}
+                                                  </span>
+                                              </button>
+                                          );
+                                      })
+                                    : task.labels.map((label) => (
+                                          <LabelBadge
+                                              key={label.id}
+                                              label={label}
+                                          />
+                                      ))}
+                                {!canManage && task.labels.length === 0 && (
+                                    <p className="text-sm text-ink-muted">
+                                        {t('task.no_labels')}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     <div>
                         <span className={labelClasses}>
                             {t('task.description_label')}
@@ -400,6 +477,16 @@ export default function TaskDetailDrawer({
                             </p>
                         )}
                     </div>
+
+                    <TaskChecklist
+                        key={task.id}
+                        task={task}
+                        canManage={canManage}
+                        canComplete={
+                            canManage || task.assignee_id === currentUserId
+                        }
+                        onTaskUpdated={onTaskUpdated}
+                    />
 
                     <section
                         aria-labelledby="activity-heading"
@@ -429,7 +516,10 @@ export default function TaskDetailDrawer({
                                     </time>
                                 </div>
                                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-ink-body">
-                                    {comment.body}
+                                    <MentionText
+                                        text={comment.body}
+                                        members={members}
+                                    />
                                 </p>
                             </article>
                         ))}
@@ -439,11 +529,10 @@ export default function TaskDetailDrawer({
                             </p>
                         )}
                         <form onSubmit={addComment} className="grid gap-2">
-                            <textarea
+                            <MentionTextarea
                                 value={commentBody}
-                                onChange={(event) =>
-                                    setCommentBody(event.target.value)
-                                }
+                                members={members}
+                                onValueChange={setCommentBody}
                                 rows={3}
                                 maxLength={10000}
                                 aria-label={t('task.comment_placeholder')}
